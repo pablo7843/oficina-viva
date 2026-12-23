@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Oficina viva</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <main>
+    <canvas></canvas>
+  </main>
+  <p id="status" role="status">Descansando</p>
+  <p id="news" role="status"></p>
+  <dialog id="git" aria-labelledby="git-title">
+    <header>
+      <h2 id="git-title">Cambios</h2>
+      <select id="project" aria-label="Proyecto"></select>
+      <span id="branch" title="Rama"></span>
+      <button id="add">Añadir proyecto</button>
+      <button id="close" aria-label="Cerrar">✕</button>
+    </header>
+    <div id="side">
+      <label id="all"><input type="checkbox"> Marcar todos</label>
+      <ul id="files" aria-label="Archivos cambiados"></ul>
+    </div>
+    <div id="diff" tabindex="0" role="region" aria-label="Diferencias"></div>
+    <form id="commit">
+      <textarea id="message" rows="3" aria-label="Mensaje del commit" placeholder="Qué has cambiado y por qué"></textarea>
+      <button disabled>Commit</button>
+      <p id="commit-error" role="alert"></p>
+    </form>
+    <footer>
+      <p id="git-note" role="status"></p>
+      <span id="place"></span>
+      <details id="pending" hidden><summary></summary><ol></ol></details>
+      <button id="push" hidden>Subir a GitHub</button>
+      <p id="push-note" role="status"></p>
+    </footer>
+  </dialog>
+</body>
+</html>

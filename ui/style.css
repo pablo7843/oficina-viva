@@ -1,0 +1,84 @@
+html, body { height: 100%; margin: 0; overflow: hidden; background: #050a07; }
+body { display: grid; place-items: center; }
+main { position: relative; line-height: 0; }
+/* Los pulsa el teclado; el ratón va por el dibujo, que sabe la forma exacta de cada objeto. */
+main button { position: absolute; padding: 0; border: 0; background: none; pointer-events: none; }
+main button:focus-visible { outline: none; } /* el foco se ve en el dibujo: contorno amarillo y nombre */
+canvas { image-rendering: pixelated; }
+/* Solo para lectores de pantalla: el estado ya se ve en el dibujo. */
+#status, #news { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+/* Panel de cambios. El código va en una letra de verdad: en la de píxeles no se leería. */
+#git { width: calc(100% - 32px); height: calc(100% - 32px); max-width: 1400px; max-height: none; box-sizing: border-box; padding: 0; border: 4px solid #2f6b4d; background: #07120c; color: #d5e4d8; color-scheme: dark; font: 13px/1.5 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace; }
+#git[open] { display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(210px, 30%) minmax(0, 1fr); }
+#git::backdrop { background: rgb(5 10 7 / 0.7); }
+#git header { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 2px solid #2f6b4d; }
+#git h2 { margin: 0; font-size: 15px; text-transform: uppercase; letter-spacing: 1px; color: #ffe66d; }
+#git select, #git header button { font: inherit; color: #f4fff2; background: #1b4432; border: 2px solid #2f6b4d; border-radius: 0; padding: 3px 10px; }
+#git select { min-width: 0; max-width: 260px; }
+#git header button { flex: none; }
+#git header button { cursor: pointer; }
+#git header button:hover:not(:disabled), #git select:hover:not(:disabled) { border-color: #ffe66d; }
+#git :disabled { opacity: 0.5; }
+#git :focus-visible { outline: 2px solid #ffe66d; outline-offset: -2px; }
+#branch { flex: 1; min-width: 0; color: #66ccff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#branch:not(:empty)::before { content: '⎇ '; }
+#side { display: flex; flex-direction: column; min-height: 0; border-right: 2px solid #2f6b4d; }
+#all { padding: 5px 10px; color: #9fb5a5; border-bottom: 1px solid #1b4432; cursor: pointer; }
+#git input { margin: 0 6px 0 0; accent-color: #ffe66d; vertical-align: -2px; cursor: pointer; }
+#files { flex: 1; margin: 0; padding: 4px 0; list-style: none; overflow: auto; }
+#files li { display: flex; align-items: start; }
+#files input { flex: none; margin: 8px 0 0 10px; }
+#files button { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; flex: 1; min-width: 0; padding: 4px 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+#files button:hover { background: #10251a; }
+#files [aria-current] { background: #1b4432; }
+#files .name, #files .folder { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#files .folder { grid-column: 2; font-size: 11px; color: #9fb5a5; }
+#files .folder:empty { display: none; }
+#files .risky { grid-column: 2; font-size: 11px; color: #ffb35c; }
+#files .more { padding: 6px 10px; color: #9fb5a5; }
+.kind { width: 18px; text-align: center; font-weight: bold; color: #050a07; background: #f0c674; }
+.kind.new { background: #2bff6a; } .kind.deleted, .kind.conflict { background: #ff7a8a; } .kind.renamed { background: #66ccff; }
+#diff { overflow: auto; grid-area: 2 / 2 / 4 / 3; }
+#commit { grid-area: 3 / 1; display: grid; gap: 6px; padding: 8px 10px; border-top: 2px solid #2f6b4d; border-right: 2px solid #2f6b4d; }
+#message { font: inherit; color: #f4fff2; background: #0d1f15; border: 2px solid #2f6b4d; padding: 4px 6px; resize: none; }
+#commit button { font: inherit; font-weight: bold; color: #050a07; background: #66ccff; border: 0; padding: 5px 10px; cursor: pointer; }
+#commit button:hover:not(:disabled) { background: #ffe66d; }
+#commit button:disabled { cursor: default; }
+#commit-error { margin: 0; max-height: 9em; overflow: auto; color: #ffb35c; white-space: pre-wrap; overflow-wrap: anywhere; }
+#commit-error:empty { display: none; }
+#diff table { border-collapse: collapse; min-width: 100%; tab-size: 4; }
+#diff td { padding: 0; white-space: pre; }
+#diff .n { padding: 0 8px; text-align: right; color: #7f9787; user-select: none; }
+#diff .sign { padding: 0 6px; user-select: none; }
+#diff .code { width: 100%; padding-right: 16px; }
+#diff .add { background: #0f3a20; color: #c8ffd6; } #diff .del { background: #46151f; color: #ffd3d9; }
+#diff .hunk { background: #10202c; color: #8fc7e8; }
+#diff .note { color: #9fb5a5; font-style: italic; }
+#git .message { margin: 0; padding: 24px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#git footer { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 5px 12px; border-top: 2px solid #2f6b4d; color: #9fb5a5; }
+#git-note { margin: 0 auto 0 0; min-height: 1.5em; }
+#place { min-width: 0; overflow-wrap: anywhere; } #place:empty, #push-note:empty { display: none; }
+#pending { min-width: 0; color: #66ccff; }
+#pending summary { cursor: pointer; overflow-wrap: anywhere; }
+#pending ol { margin: 4px 0; padding: 0; max-height: 9em; overflow: auto; list-style: none; color: #d5e4d8; }
+#pending b { color: #ffe66d; font-weight: normal; }
+#push { font: inherit; font-weight: bold; color: #050a07; background: #2bff6a; border: 0; padding: 4px 12px; cursor: pointer; }
+#push:hover:not(:disabled) { background: #ffe66d; }
+#push-note { flex-basis: 100%; margin: 0; max-height: 9em; overflow: auto; color: #2bff6a; white-space: pre-wrap; overflow-wrap: anywhere; }
+#push-note.failed { color: #ffb35c; }
+@media (max-width: 640px) {
+  #git { width: 100%; height: 100%; max-width: none; font-size: 12px; }
+  #git header { padding: 4px 8px; gap: 8px; }
+  #git h2 { display: none; }
+  #git[open] { grid-template: auto minmax(50px, 32%) minmax(0, 1fr) auto auto / minmax(0, 1fr); }
+  #side { border-right: 0; border-bottom: 2px solid #2f6b4d; }
+  #diff { grid-area: 3 / 1; }
+  #commit { grid-area: 4 / 1; grid-template-columns: minmax(0, 1fr) auto; border-right: 0; padding: 5px 8px; }
+  #message { height: 1.5em; }
+  #commit-error { grid-column: 1 / -1; max-height: 4.5em; }
+  #git footer { padding: 3px 8px; justify-content: space-between; }
+  #git-note { display: none; }
+  #pending, #place { flex: 1 1 0; }
+  #pending ol, #push-note { max-height: 4.5em; }
+}
