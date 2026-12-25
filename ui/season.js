@@ -1,15 +1,16 @@
 // Épocas del año: cuál toca y cómo se decora la habitación. La calle se decora en outside.js.
+import { t } from './lang.js';
 import { C, wave } from './kit.js';
 import { sx, sy } from './iso.js';
 
 /** Nombre que se lee al cambiar, gorro del personaje y colores de la guirnalda (`flags`: banderines en vez de luces). */
 export const SEASONS = {
-  winter: { name: 'Invierno', hat: 'beanie' },
-  spring: { name: 'Primavera', string: ['#f0a0c0', C.y, '#8ad070', C.w], flags: true },
-  summer: { name: 'Verano', hat: 'straw', string: [C.c, C.y, C.r, C.w], flags: true },
-  autumn: { name: 'Otoño', string: ['#d8742a', '#a8481c', C.A], flags: true },
+  winter: { name: t('Invierno', 'Winter'), hat: 'beanie' },
+  spring: { name: t('Primavera', 'Spring'), string: ['#f0a0c0', C.y, '#8ad070', C.w], flags: true },
+  summer: { name: t('Verano', 'Summer'), hat: 'straw', string: [C.c, C.y, C.r, C.w], flags: true },
+  autumn: { name: t('Otoño', 'Autumn'), string: ['#d8742a', '#a8481c', C.A], flags: true },
   halloween: { name: 'Halloween', hat: 'witch', string: ['#ff8a2a', C.p] },
-  christmas: { name: 'Navidad', hat: 'santa', string: [C.r, C.y, C.n, C.c] },
+  christmas: { name: t('Navidad', 'Christmas'), hat: 'santa', string: [C.r, C.y, C.n, C.c] },
 };
 export function season(date) {
   const d = (date.getMonth() + 1) * 100 + date.getDate();

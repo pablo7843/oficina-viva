@@ -10,23 +10,23 @@
   <main>
     <canvas></canvas>
   </main>
-  <p id="status" role="status">Descansando</p>
+  <p id="status" role="status" data-en="Resting">Descansando</p>
   <p id="news" role="status"></p>
   <dialog id="git" aria-labelledby="git-title">
     <header>
-      <h2 id="git-title">Cambios</h2>
-      <select id="project" aria-label="Proyecto"></select>
-      <span id="branch" title="Rama"></span>
-      <button id="add">Añadir proyecto</button>
-      <button id="close" aria-label="Cerrar">✕</button>
+      <h2 id="git-title" data-en="Changes">Cambios</h2>
+      <select id="project" aria-label="Proyecto" data-en-aria-label="Project"></select>
+      <span id="branch" title="Rama" data-en-title="Branch"></span>
+      <button id="add" data-en="Add project">Añadir proyecto</button>
+      <button id="close" aria-label="Cerrar" data-en-aria-label="Close">✕</button>
     </header>
     <div id="side">
-      <label id="all"><input type="checkbox"> Marcar todos</label>
-      <ul id="files" aria-label="Archivos cambiados"></ul>
+      <label id="all"><input type="checkbox"> <span data-en="Select all">Marcar todos</span></label>
+      <ul id="files" aria-label="Archivos cambiados" data-en-aria-label="Changed files"></ul>
     </div>
-    <div id="diff" tabindex="0" role="region" aria-label="Diferencias"></div>
+    <div id="diff" tabindex="0" role="region" aria-label="Diferencias" data-en-aria-label="Differences"></div>
     <form id="commit">
-      <textarea id="message" rows="3" aria-label="Mensaje del commit" placeholder="Qué has cambiado y por qué"></textarea>
+      <textarea id="message" rows="3" aria-label="Mensaje del commit" data-en-aria-label="Commit message" placeholder="Qué has cambiado y por qué" data-en-placeholder="What you changed and why"></textarea>
       <button disabled>Commit</button>
       <p id="commit-error" role="alert"></p>
     </form>
@@ -34,7 +34,7 @@
       <p id="git-note" role="status"></p>
       <span id="place"></span>
       <details id="pending" hidden><summary></summary><ol></ol></details>
-      <button id="push" hidden>Subir a GitHub</button>
+      <button id="push" hidden data-en="Push to GitHub">Subir a GitHub</button>
       <p id="push-note" role="status"></p>
     </footer>
   </dialog>

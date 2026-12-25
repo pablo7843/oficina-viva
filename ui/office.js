@@ -1,4 +1,5 @@
 // La oficina: qué se ve en cada momento. El estado lo decide Rust; el paseo, actor.js.
+import { t } from './lang.js';
 import { C, P, wave, rng } from './kit.js';
 import { alpha, flat, H, Iso, layer, outline, OX, OY, sx, sy, W } from './iso.js';
 import { chairBack, chairSeat, CLOCK, depth, furniture, GLOW, LABELS, lying, openWindow, PILLOW, SCREEN, shell, SIGN, stretched, tucked, WINDOW } from './room.js';
@@ -10,7 +11,7 @@ export { H, LABELS, traffic, W };
 const R = rng(11), LINES = Array.from({ length: 24 }, () => [Math.floor(R() * 3), 3 + Math.floor(R() * 5), 2 + Math.floor(R() * 4), Math.floor(R() * 4)]);
 const CONFETTI = Array.from({ length: 50 }, (_, i) => [R() * W, R() * 60, 38 + R() * 40, [C.r, C.y, C.c, C.n, C.p][i % 5]]);
 const DIM = 'brightness(0.5) saturate(0.8)';
-const SIGNS = { asleep: ['ZZZ', C.H], idle: ['DESCANSO', C.n], working: ['TRABAJO', C.A], passed: ['EN VERDE', C.n], failed: ['FALLO', C.r], commit: ['COMMIT', C.c] };
+const SIGNS = { asleep: ['ZZZ', C.H], idle: [t('DESCANSO', 'RESTING'), C.n], working: [t('TRABAJO', 'WORKING'), C.A], passed: [t('EN VERDE', 'PASSED'), C.n], failed: [t('FALLO', 'FAILED'), C.r], commit: ['COMMIT', C.c] };
 
 /** Guarda lo último que se calculó mientras no cambie la clave. */
 const memo = fn => { const seen = new Map(); return (...k) => { const key = k.join(); if (!seen.has(key)) { if (seen.size > 20) seen.clear(); seen.set(key, fn(...k)); } return seen.get(key); }; };
@@ -146,14 +147,14 @@ export function draw(ctx, s) {
 /** Aviso de logro nuevo, en la esquina que la habitación deja libre. `age`: segundos que lleva en pantalla. */
 export function banner(ctx, name, age) {
   const p = new P(ctx), x = 3 + Math.min(0, Math.round(age * 400) - 100);
-  p.box(x, 3, name.length * 4 + 25, 20, '#07120c', C.a, C.a); p.spr('trophy', x + 5, 8); p.t('LOGRO', x + 20, 6, C.A); p.t(name, x + 20, 14, C.y);
+  p.box(x, 3, Math.max(name.length, t('LOGRO', 'ACHIEVEMENT').length) * 4 + 25, 20, '#07120c', C.a, C.a); p.spr('trophy', x + 5, 8); p.t(t('LOGRO', 'ACHIEVEMENT'), x + 20, 6, C.A); p.t(name, x + 20, 14, C.y);
 }
 
 /** Lista de logros: [nombre, cómo, llevas, meta]. */
 export function panel(ctx, awards) {
   const p = new P(ctx);
   p.r(0, 0, W, H, 'rgba(5, 10, 7, 0.75)'); ctx.save(); ctx.translate((W - 240) / 2, (H - 150) / 2); p.box(10, 10, 220, 130, '#07120c', C.H, C.H);
-  p.spr('trophy', 18, 16); p.t(`LOGROS ${awards.filter(a => a[2] === a[3]).length}/${awards.length}`, 34, 19, C.y);
+  p.spr('trophy', 18, 16); p.t(`${t('LOGROS', 'ACHIEVEMENTS')} ${awards.filter(a => a[2] === a[3]).length}/${awards.length}`, 34, 19, C.y);
   awards.forEach(([name, how, done, goal], i) => {
     const y = 34 + i * 13, ok = done === goal, count = `${done}/${goal}`;
     p.box(18, y - 2, 9, 9, ok ? C.a : '#0d1f15', ok ? C.y : C.h); if (ok) { p.r(20, y + 2, 1, 2, C.k); p.r(21, y + 3, 1, 2, C.k); p.r(22, y + 2, 1, 2, C.k); p.r(23, y + 1, 1, 2, C.k); p.r(24, y, 1, 2, C.k); }
