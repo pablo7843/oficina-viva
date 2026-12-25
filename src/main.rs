@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use oficina_core::awards::{self, AWARDS, Stats};
+use oficina_core::lang::t;
 use oficina_core::office::{Mood, Office};
 use oficina_core::{git, signal, signal::Signal, watch};
 use std::path::PathBuf;
@@ -27,7 +28,7 @@ fn list_awards(stats: State<Mutex<Stats>>) -> Vec<(&'static str, &'static str, u
     let stats = stats.lock().unwrap();
     let row = |a: &awards::Award| {
         let (done, goal) = a.progress(&stats);
-        (a.name, a.how, done, goal)
+        (a.name(), a.how(), done, goal)
     };
     AWARDS.iter().map(row).collect()
 }
@@ -50,7 +51,9 @@ fn projects() -> Result<Vec<(String, String, String)>, String> {
 /// Abre el selector de carpetas del sistema. `None` si se cancela.
 #[tauri::command(async)]
 fn add_project(window: WebviewWindow) -> Result<Option<String>, String> {
-    let picker = rfd::FileDialog::new().set_title("Elige la carpeta del proyecto").set_parent(&window);
+    let picker = rfd::FileDialog::new()
+        .set_title(t("Elige la carpeta del proyecto", "Choose the project folder"))
+        .set_parent(&window);
     let Some(folder) = picker.pick_folder() else { return Ok(None) };
     watch::set_watched(&folder, true).map(|repo| Some(repo.to_string_lossy().into_owned()))
 }
@@ -58,7 +61,7 @@ fn add_project(window: WebviewWindow) -> Result<Option<String>, String> {
 /// La página solo puede tocar proyectos que has añadido tú.
 fn folder_of(repo: &str) -> Result<PathBuf, String> {
     let known = watched()?.into_iter().find(|r| r.to_string_lossy() == repo);
-    git::work_tree(&known.ok_or("ese proyecto ya no está en la lista")?)
+    git::work_tree(&known.ok_or(t("ese proyecto ya no está en la lista", "that project is no longer in the list"))?)
 }
 
 /// La celebración no sale de aquí: llega al ver el commit en el historial, como con cualquier otro.
@@ -100,7 +103,7 @@ fn changes(repo: String, path: Option<String>) -> Result<View, String> {
 
 fn emit(app: &AppHandle, event: &str, text: &str) {
     if let Err(e) = app.emit(event, text) {
-        eprintln!("no se pudo avisar a la ventana: {e}");
+        eprintln!("{}: {e}", t("no se pudo avisar a la ventana", "could not reach the window"));
     }
 }
 
@@ -113,11 +116,11 @@ fn record(app: &AppHandle, signal: Signal, can_save: bool) {
     let mut stats = state.lock().unwrap();
     let earned = stats.record(signal);
     if can_save && let Err(e) = awards::stats_path().and_then(|path| stats.save(&path)) {
-        eprintln!("no puedo guardar los logros: {e}");
+        eprintln!("{}: {e}", t("no puedo guardar los logros", "cannot save the achievements"));
     }
     drop(stats);
     for award in earned {
-        emit(app, "award", award.name);
+        emit(app, "award", award.name());
     }
 }
 
@@ -192,9 +195,16 @@ fn set_mini(app: &AppHandle, mini: bool) -> tauri::Result<()> {
 }
 
 fn tray(app: &AppHandle) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Mostrar la oficina", true, None::<&str>)?;
-    let mini = CheckMenuItem::with_id(app, "mini", "Mini y siempre visible", true, false, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Salir", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", t("Mostrar la oficina", "Show the office"), true, None::<&str>)?;
+    let mini = CheckMenuItem::with_id(
+        app,
+        "mini",
+        t("Mini y siempre visible", "Mini and always on top"),
+        true,
+        false,
+        None::<&str>,
+    )?;
+    let quit = MenuItem::with_id(app, "quit", t("Salir", "Quit"), true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &mini, &quit])?;
     let mut tray = TrayIconBuilder::new().tooltip("Oficina viva").menu(&menu).show_menu_on_left_click(false);
     if let Some(icon) = app.default_window_icon() {
@@ -202,7 +212,7 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
     }
     let warn = |done: tauri::Result<()>| {
         if let Err(e) = done {
-            eprintln!("la ventana no responde: {e}");
+            eprintln!("{}: {e}", t("la ventana no responde", "the window is not responding"));
         }
     };
     tray.on_menu_event(move |app, event| match event.id().as_ref() {
@@ -225,7 +235,7 @@ fn main() {
         Ok(Some(socket)) => Some(socket),
         Ok(None) => return, // Ya hay una oficina abierta y se está mostrando ella.
         Err(e) => {
-            eprintln!("no puedo escuchar a la terminal: {e}");
+            eprintln!("{}: {e}", t("no puedo escuchar a la terminal", "cannot listen to the terminal"));
             None
         }
     };
@@ -233,13 +243,19 @@ fn main() {
     let (stats, can_save) = match awards::stats_path().and_then(|path| Stats::load(&path)) {
         Ok(stats) => (stats, true),
         Err(e) => {
-            eprintln!("no puedo leer los logros, no se guardarán: {e}");
+            eprintln!(
+                "{}: {e}",
+                t("no puedo leer los logros, no se guardarán", "cannot read the achievements, they will not be saved")
+            );
             (Stats::default(), false)
         }
     };
 
     let (tx, rx) = channel();
+    // Se define antes de que corra el primer script de la página (`ui/lang.js`).
+    let lang = format!("globalThis.OFICINA_LANG = '{}'", t("es", "en"));
     tauri::Builder::default()
+        .plugin(tauri::plugin::Builder::<_, ()>::new("lang").js_init_script(lang).build())
         .manage(tx.clone())
         .manage(Mutex::new(stats))
         .invoke_handler(generate_handler![poke, list_awards, projects, add_project, changes, commit, pending, push])
@@ -250,7 +266,7 @@ fn main() {
             {
                 api.prevent_close();
                 if let Err(e) = window.emit("visible", false) {
-                    eprintln!("no se pudo avisar a la ventana: {e}");
+                    eprintln!("{}: {e}", t("no se pudo avisar a la ventana", "could not reach the window"));
                 }
             }
         })
@@ -263,17 +279,17 @@ fn main() {
                 Ok(list) => watch::commits(&list, |commit| {
                     // Primero los datos y luego la señal: la ventana ya sabe qué enseñar.
                     if let Err(e) = app.emit("commit", (commit.hash, commit.message)) {
-                        eprintln!("no se pudo avisar a la ventana: {e}");
+                        eprintln!("{}: {e}", t("no se pudo avisar a la ventana", "could not reach the window"));
                     }
                     git.send(Signal::Commit).is_ok()
                 }),
-                Err(e) => eprintln!("no puedo vigilar repositorios: {e}"),
+                Err(e) => eprintln!("{}: {e}", t("no puedo vigilar repositorios", "cannot watch repositories")),
             });
             if let Some(socket) = socket {
                 let app = handle.clone();
                 let on_show = move || {
                     if let Err(e) = show(&app) {
-                        eprintln!("no puedo mostrar la ventana: {e}");
+                        eprintln!("{}: {e}", t("no puedo mostrar la ventana", "cannot show the window"));
                     }
                 };
                 thread::spawn(move || signal::listen(socket, |s| tx.send(s).is_ok(), on_show));

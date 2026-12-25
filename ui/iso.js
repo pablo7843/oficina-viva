@@ -8,7 +8,7 @@ export const sy = (x, y, z = 0) => OY + Math.floor((x + y) / 2) - z;
 // Fuente 5×7 de los carteles: cada letra o cifra es una fila en base 32. La de 3×5 no se lee inclinada.
 // Las redondas llevan recta la esquina de abajo a la izquierda, que al inclinarse quedaría abierta.
 const BIG = {
-  A: 'ehhvhhh', B: 'uhhuhhu', C: 'ehggghu', D: 'uhhhhhu', E: 'vgguggv', F: 'vgguggg', H: 'hhhvhhh', I: 'e44444e', J: '72222ic', L: 'ggggggv', M: 'hrllhhh', N: 'hhpljhh', O: 'ehhhhhu', R: 'uhhukih', S: 'fgge11u', T: 'v444444', V: 'hhhhha4', Z: 'v1248gv',
+  A: 'ehhvhhh', B: 'uhhuhhu', C: 'ehggghu', D: 'uhhhhhu', E: 'vgguggv', F: 'vgguggg', G: 'ehgnhhu', H: 'hhhvhhh', I: 'e44444e', J: '72222ic', K: 'hikokih', L: 'ggggggv', M: 'hrllhhh', N: 'hhpljhh', O: 'ehhhhhu', P: 'uhhuggg', R: 'uhhukih', S: 'fgge11u', T: 'v444444', V: 'hhhhha4', W: 'hhhllrh', Z: 'v1248gv',
   0: 'ehjlphu', 1: '4c4444e', 2: 'eh1248v', 3: 'v2421hu', 4: '26aiv22', 5: 'vgu11hu', 6: '68guhhu', 7: 'v124888', 8: 'ehhehhu', 9: 'ehhf12c', ':': '0440440',
 };
 

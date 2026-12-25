@@ -1,4 +1,5 @@
 // La habitación y sus muebles. Escala: el personaje mide 28 píxeles y todo lo demás va en proporción.
+import { t } from './lang.js';
 import { C, rng } from './kit.js';
 import { flat, layer, sx, sy } from './iso.js';
 import { FOOT } from './actor.js';
@@ -56,10 +57,10 @@ const make = [
     for (const [dx, dy, r] of [[-5, -14, 3], [5, -13, 3], [0, -17, 4], [-3, -22, 3], [4, -21, 3], [0, -27, 2]]) { p.disc(x + dx, y + dy, r, C.G); p.disc(x + dx - 1, y + dy - 1, Math.max(1, r - 2), '#3f9b5c'); }
   } },
   { id: 'prop', paint(p, _, __, season) { prop(p, season); } },
-  { id: 'calendar', label: 'Cambiar época', paint(p) {
+  { id: 'calendar', label: t('Cambiar época', 'Change season'), paint(p) {
     const [, y] = FOOT.calendar; p.right(0, y, 29, 13, 13, C.w); p.right(0, y, 38, 13, 4, C.r); for (let i = 0; i < 12; i++) p.right(0, y + 1 + i % 4 * 3, 36 - Math.floor(i / 4) * 2, 2, 1, i === 6 ? C.r : C.s);
   } },
-  { id: 'bed', label: 'Descansar', paint(p) {
+  { id: 'bed', label: t('Descansar', 'Rest'), paint(p) {
     const [x, y, w, d] = FOOT.bed;
     p.cube(x, y, 0, w, 3, 19, WOOD); p.cube(x, y + 3, 0, w, d - 3, 5, WOOD);
     p.cube(x + 1, y + 3, 5, w - 1, d - 5, 4, ['#f4fff2', '#c9d6cc', '#a5b5ab']);
@@ -68,28 +69,28 @@ const make = [
     for (const i of [24, 30]) p.top(x, y + i, 10, w + 1, 1, '#7fb0ea');
     p.cube(x, y + d - 2, 0, w + 1, 2, 12, WOOD);
   } },
-  { id: 'lamp', label: 'Luz', paint(p, on) {
+  { id: 'lamp', label: t('Luz', 'Light'), paint(p, on) {
     p.cube(5, 59, 0, 5, 5, 1, [C.S, C.k, C.k]); p.r(sx(7, 61), sy(7, 61, 27), 1, 27, C.S);
     p.cube(3, 57, 26, 9, 9, 8, on ? ['#fff6d0', '#ffe08a', '#f0c674'] : ['#8a8570', '#6e6a58', '#55523f']);
   } },
-  { id: 'desk', label: 'Ver cambios', paint(p) {
+  { id: 'desk', label: t('Ver cambios', 'See changes'), paint(p) {
     const [x, y, w, d] = FOOT.desk;
     p.cube(x, y, 0, 3, d, 11, DARK); p.cube(x + w - 13, y, 0, 13, d, 11, DARK); for (const z of [2, 6]) { p.left(x + w - 12, y + d, z, 11, 3, '#8a5a2b'); p.left(x + w - 8, y + d, z + 1, 3, 1, C.A); }
     p.cube(x, y, 11, w, d, 2, WOOD);
     const s = SCREEN; p.cube(s.x + 6, 4, 13, 5, 3, 3, [C.S, C.S, C.k]); p.cube(s.x - 1, 4, s.z - 1, s.w + 2, 3, s.h + 2, [C.w, C.s, C.S]); p.left(s.x, s.y, s.z, s.w, s.h, '#04120a');
     p.cube(52, 12, 13, 13, 4, 1, [C.s, C.S, C.k]);
   } },
-  { id: 'coffee', label: 'Café', paint(p) {
+  { id: 'coffee', label: t('Café', 'Coffee'), paint(p) {
     crate(p, 'coffee', 0, 12, DARK); const [x, y, w, d] = FOOT.coffee; for (const i of [1, 14]) p.right(x + w, y + i, 2, 11, 8, '#5f3b1c'); p.right(x + w, y + 10, 6, 1, 2, C.A); p.right(x + w, y + 15, 6, 1, 2, C.A);
     p.cube(x, y, 12, w, d, 2, ['#dfe6dc', '#a5b5ab', '#8b9a90']);
     p.cube(4, 71, 14, 9, 10, 14, ['#5b6c62', '#26364a', '#18222f']); p.right(13, 73, 16, 6, 6, C.k); p.right(13, 73, 24, 6, 1, C.r); p.right(13, 74, 16, 3, 3, C.w);
     for (const i of [84, 88]) p.cube(7, i, 14, 3, 3, 3, [C.B, C.w, C.s]);
   } },
-  { id: 'books', label: 'Logros', paint(p, _, trophies) {
+  { id: 'books', label: t('Logros', 'Achievements'), paint(p, _, trophies) {
     const [x, y, w, d] = FOOT.books; p.cube(x, y, 0, w, d, 26, WOOD); p.pasteX(books, x + 1, y + d, 1);
     if (trophies) { p.spr('cup', sx(98, 5) - 3, sy(98, 5, 32)); }
   } },
-  { id: 'cat', label: 'Acariciar', paint(p) { crate(p, 'cat', 0, 3, ['#ff6b7c', C.R, '#701525']); crate(p, 'cat', 3, 0, ['#c43a4c', C.R, C.R], 2); } },
+  { id: 'cat', label: t('Acariciar', 'Pet'), paint(p) { crate(p, 'cat', 0, 3, ['#ff6b7c', C.R, '#701525']); crate(p, 'cat', 3, 0, ['#c43a4c', C.R, C.R], 2); } },
 ];
 export const LABELS = Object.fromEntries(make.filter(m => m.label).map(m => [m.id, m.label]));
 /** Profundidad de un punto del suelo: lo mayor se pinta después. */

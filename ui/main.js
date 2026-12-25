@@ -1,3 +1,4 @@
+import { t } from './lang.js';
 import { Actor } from './actor.js';
 import { banner, boxes, draw, hit, LABELS, panel, traffic, W, H } from './office.js';
 import { season, SEASONS } from './season.js';
@@ -11,7 +12,7 @@ const canvas = $('canvas'), ctx = canvas.getContext('2d'), status = $('#status')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 canvas.width = W; canvas.height = H;
 
-const STATUS = { idle: 'Descansando', asleep: 'Durmiendo', working: 'Trabajando', passed: 'Ha salido bien', failed: 'Ha fallado', commit: 'Commit hecho' };
+const STATUS = { idle: t('Descansando', 'Resting'), asleep: t('Durmiendo', 'Sleeping'), working: t('Trabajando', 'Working'), passed: t('Ha salido bien', 'It went well'), failed: t('Ha fallado', 'It failed'), commit: t('Commit hecho', 'Commit made') };
 let made; // último commit: { hash, message, at }
 let mood = 'idle', since = 0, awards = [], open = false, visible = true;
 const news = []; // logros por anunciar: [nombre, cuándo apareció]
@@ -20,7 +21,7 @@ const refresh = async () => { awards = await invoke('list_awards'); };
 listen('mood', e => { mood = e.payload; since = performance.now(); if (!open) status.textContent = STATUS[mood] + (mood === 'commit' && made ? `: ${made.message}` : ''); });
 // Un segundo commit seguido no cambia el estado, pero sí vuelve a empezar la animación.
 listen('commit', e => { const [hash, message] = e.payload; made = { hash, message, at: since = performance.now() }; });
-listen('award', e => { news.push([e.payload, 0]); $('#news').textContent = `Logro nuevo: ${e.payload}`; refresh(); });
+listen('award', e => { news.push([e.payload, 0]); $('#news').textContent = `${t('Logro nuevo', 'New achievement')}: ${e.payload}`; refresh(); });
 listen('visible', e => { visible = e.payload; setAwake(visible); });
 refresh();
 
@@ -28,7 +29,7 @@ async function toggle(show) {
   if (show) { await refresh(); news.length = 0; } // en la lista ya se ven los nuevos
   open = show;
   buttons.books.setAttribute('aria-expanded', open);
-  status.textContent = open ? awards.map(([name, how, done, goal]) => `${name}: ${how}, ${done} de ${goal}.`).join(' ') : STATUS[mood];
+  status.textContent = open ? awards.map(([name, how, done, goal]) => `${name}: ${how}, ${done} ${t('de', 'of')} ${goal}.`).join(' ') : STATUS[mood];
 }
 
 const actor = new Actor();
@@ -36,7 +37,7 @@ let theme; // época elegida en el calendario; sin elegir, la de la fecha
 let hot, near = false, lampOn = true, pettedAt = -1e9, said = ['', -1e9];
 const say = txt => { said = [txt, performance.now()]; };
 /** Mientras trabaja o duerme no se va de paseo; lo dice en vez de ignorar el clic. */
-const send = spot => { if (mood === 'idle') actor.visit(spot); else say(mood === 'asleep' ? 'Zzz' : 'Luego'); };
+const send = spot => { if (mood === 'idle') actor.visit(spot); else say(mood === 'asleep' ? 'Zzz' : t('Luego', 'Later')); };
 const ACT = {
   desk: () => { invoke('poke'); near = false; hot = undefined; openGit(); }, bed: () => send('bed'), coffee: () => send('coffee'),
   lamp: () => { lampOn = !lampOn; }, cat: () => { pettedAt = performance.now(); }, books: () => toggle(true),

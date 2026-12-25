@@ -17,6 +17,8 @@ tauri-build = "2"
 tauri = { version = "2", features = ["tray-icon"] }
 # Ventana del sistema para elegir carpeta.
 rfd = "0.15"
+# Idioma del sistema.
+sys-locale = "0.3"
 
 [profile.release]
 lto = true

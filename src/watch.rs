@@ -36,7 +36,8 @@ pub fn set_watched(folder: &Path, wanted: bool) -> Result<PathBuf, String> {
     if wanted {
         repos.push(repo.clone());
     }
-    save(&file, &repos).map_err(|e| format!("no puedo guardar {}: {e}", file.display()))?;
+    save(&file, &repos)
+        .map_err(|e| format!("{} {}: {e}", crate::lang::t("no puedo guardar", "cannot save"), file.display()))?;
     Ok(repo)
 }
 
@@ -119,7 +120,7 @@ pub fn commits(list: &Path, on_commit: impl Fn(Commit) -> bool) {
                         return;
                     }
                 }
-                Err(e) => eprintln!("no puedo leer {}: {e}", repo.display()),
+                Err(e) => eprintln!("{} {}: {e}", crate::lang::t("no puedo leer", "cannot read"), repo.display()),
             }
         }
         std::thread::sleep(Duration::from_secs(1));

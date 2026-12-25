@@ -1,6 +1,7 @@
 //! Qué ha cambiado en un repositorio desde el último commit, cómo hacer el siguiente y cómo subirlos.
 //! Usa el git instalado. Mirar no escribe nada, ni siquiera el índice, ni usa la red; solo lo hacen `commit` y `push`.
 
+use crate::lang::t;
 use std::ffi::OsStr;
 use std::fs;
 use std::io::{Read, Write};
@@ -12,7 +13,9 @@ const MAX_DIFF: u64 = 512 * 1024;
 /// El árbol vacío de git, para comparar cuando todavía no hay ningún commit.
 const EMPTY_TREE: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 /// Lo que se enseña en lugar de la rama si no hay ninguna.
-const DETACHED: &str = "sin rama";
+fn detached() -> &'static str {
+    t("sin rama", "no branch")
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -74,16 +77,17 @@ fn plain(folder: &Path) -> Command {
 }
 
 fn cannot_run(e: std::io::Error) -> String {
-    format!("no puedo ejecutar git: {e}")
+    format!("{}: {e}", t("no puedo ejecutar git", "cannot run git"))
 }
 
 /// Se lo preguntamos a git: así valen subcarpetas y worktrees, y se rechaza lo que no es un repositorio.
 pub fn git_dir(folder: &Path) -> Result<PathBuf, String> {
     let output = git(folder).args(["rev-parse", "--absolute-git-dir"]).output().map_err(cannot_run)?;
     if !output.status.success() {
-        return Err(format!("{} no es un repositorio de git", folder.display()));
+        return Err(format!("{} {}", folder.display(), t("no es un repositorio de git", "is not a git repository")));
     }
-    let path = String::from_utf8(output.stdout).map_err(|_| "la ruta del repositorio no es UTF-8")?;
+    let path = String::from_utf8(output.stdout)
+        .map_err(|_| t("la ruta del repositorio no es UTF-8", "the repository path is not UTF-8"))?;
     Ok(PathBuf::from(path.trim_end()))
 }
 
@@ -94,11 +98,15 @@ pub fn work_tree(git_dir: &Path) -> Result<PathBuf, String> {
         git_dir.to_owned()
     } else {
         // En un worktree añadido, `gitdir` apunta al fichero `.git` de su carpeta.
-        let link = fs::read_to_string(git_dir.join("gitdir"))
-            .map_err(|_| format!("{} no tiene una carpeta de trabajo", git_dir.display()))?;
+        let link = fs::read_to_string(git_dir.join("gitdir")).map_err(|_| {
+            format!("{} {}", git_dir.display(), t("no tiene una carpeta de trabajo", "has no working folder"))
+        })?;
         git_dir.join(link.trim_end())
     };
-    dot_git.parent().map(Path::to_owned).ok_or_else(|| "la carpeta del proyecto no existe".into())
+    dot_git
+        .parent()
+        .map(Path::to_owned)
+        .ok_or_else(|| t("la carpeta del proyecto no existe", "the project folder does not exist").into())
 }
 
 pub fn status(folder: &Path) -> Result<Status, String> {
@@ -124,7 +132,7 @@ fn parse_status(text: &str) -> Status {
             status.has_commits = name.is_none();
             let name = name.unwrap_or(path);
             status.branch = match name.split("...").next() {
-                Some("HEAD (no branch)") | None => DETACHED.into(),
+                Some("HEAD (no branch)") | None => detached().into(),
                 Some(branch) => branch.to_owned(),
             };
             continue;
@@ -147,7 +155,11 @@ fn parse_status(text: &str) -> Status {
 /// Diff de un archivo contra el último commit, y si se ha cortado por largo.
 pub fn diff(folder: &Path, status: &Status, change: &Change) -> Result<(String, bool), String> {
     if change.path.ends_with('/') {
-        return Err("Es otro repositorio dentro de este: sus cambios se ven en él.".into());
+        return Err(t(
+            "Es otro repositorio dentro de este: sus cambios se ven en él.",
+            "This is another repository inside this one: look at its changes there.",
+        )
+        .into());
     }
     let mut git = git(folder);
     git.args(["diff", "--no-color", "--no-ext-diff", "--no-textconv", "-M"]);
@@ -205,26 +217,44 @@ fn on_paths(folder: &Path, args: &[&str], paths: &[&str]) -> Result<(), String> 
 /// de otros sigue preparado. `branch` es la rama que se estaba viendo; si ya es otra, no se hace.
 pub fn commit(folder: &Path, branch: &str, paths: &[String], message: &str) -> Result<(), String> {
     if message.trim().is_empty() {
-        return Err("Falta el mensaje del commit.".into());
+        return Err(t("Falta el mensaje del commit.", "The commit message is missing.").into());
     }
     if paths.is_empty() {
-        return Err("No has marcado ningún archivo.".into());
+        return Err(t("No has marcado ningún archivo.", "You have not selected any files.").into());
     }
     let status = status(folder)?;
     if status.branch != branch {
-        return Err(format!("La rama ha cambiado: ahora estás en {}. Revísalo y vuelve a intentarlo.", status.branch));
+        let now = status.branch;
+        return Err(t(
+            format!("La rama ha cambiado: ahora estás en {now}. Revísalo y vuelve a intentarlo."),
+            format!("The branch has changed: you are now on {now}. Check it and try again."),
+        ));
     }
-    if status.branch == DETACHED {
-        return Err("No estás en ninguna rama y el commit se podría perder. Cambia a una desde la terminal.".into());
+    if status.branch == detached() {
+        return Err(t(
+            "No estás en ninguna rama y el commit se podría perder. Cambia a una desde la terminal.",
+            "You are not on any branch and the commit could get lost. Switch to one from the terminal.",
+        )
+        .into());
     }
     let (mut all, mut new) = (Vec::new(), Vec::new());
     for path in paths {
         let Some(change) = status.changes.iter().find(|c| c.path == *path) else {
-            return Err(format!("{path} ya no tiene cambios. Revisa la lista y vuelve a intentarlo."));
+            return Err(format!(
+                "{path} {}",
+                t(
+                    "ya no tiene cambios. Revisa la lista y vuelve a intentarlo.",
+                    "no longer has changes. Check the list and try again."
+                )
+            ));
         };
         if change.kind == Kind::Conflict || path.ends_with('/') {
             return Err(format!(
-                "{path} no se puede incluir desde aquí: resuélvelo antes en la terminal o en el editor."
+                "{path} {}",
+                t(
+                    "no se puede incluir desde aquí: resuélvelo antes en la terminal o en el editor.",
+                    "cannot be included from here: sort it out first in the terminal or the editor."
+                )
             ));
         }
         all.push(path.as_str());
@@ -240,7 +270,10 @@ pub fn commit(folder: &Path, branch: &str, paths: &[String], message: &str) -> R
     if done.is_err() && !new.is_empty() {
         // Se deja como estaba. `--cached`: solo se olvida del archivo, no lo borra del disco.
         if let Err(e) = on_paths(folder, &["rm", "--cached", "--force", "--quiet"], &new) {
-            eprintln!("los archivos nuevos se han quedado preparados: {e}");
+            eprintln!(
+                "{}: {e}",
+                t("los archivos nuevos se han quedado preparados", "the new files have been left staged")
+            );
         }
     }
     done
@@ -274,7 +307,9 @@ pub fn pending(folder: &Path) -> Result<Option<Pending>, String> {
     // La rama en la que estás es la del asterisco.
     let Some(current) = refs.lines().find(|l| l.starts_with('*')) else { return Ok(None) };
     let fields: Vec<&str> = current.split('\0').collect();
-    let &[_, own, head, upstream, from, from_ref, to] = &fields[..] else { return Err("no entiendo la rama".into()) };
+    let &[_, own, head, upstream, from, from_ref, to] = &fields[..] else {
+        return Err(t("no entiendo la rama", "cannot make sense of the branch").into());
+    };
     let branch = own.trim_start_matches("refs/heads/");
     // El remoto «.» es este mismo repositorio: una rama que sigue a otra local.
     let named = |name: &str| if name == "." { None } else { Some(name.to_owned()).filter(|n| !n.is_empty()) };
@@ -310,10 +345,17 @@ pub fn pending(folder: &Path) -> Result<Option<Pending>, String> {
 fn default_remote(list: &str) -> Result<String, String> {
     let all: Vec<&str> = list.lines().collect();
     match all[..] {
-        [] => Err("Este proyecto aún no está conectado a GitHub.".into()),
+        [] => {
+            Err(t("Este proyecto aún no está conectado a GitHub.", "This project is not connected to GitHub yet.")
+                .into())
+        }
         [only] => Ok(only.to_owned()),
         _ if all.contains(&"origin") => Ok("origin".into()),
-        _ => Err("Hay varios remotos: haz la primera subida de esta rama desde la terminal.".into()),
+        _ => Err(t(
+            "Hay varios remotos: haz la primera subida de esta rama desde la terminal.",
+            "There are several remotes: do the first push of this branch from the terminal.",
+        )
+        .into()),
     }
 }
 
@@ -346,9 +388,13 @@ fn place(url: &str) -> String {
 /// Sube la rama actual, sin forzar nunca. `branch`, `head` y `place` son lo que se estaba viendo:
 /// si algo ha cambiado desde entonces no se sube, para no publicar nada que no hayas visto.
 pub fn push(folder: &Path, branch: &str, head: &str, place: &str) -> Result<(), String> {
-    let now = pending(folder)?.ok_or("No hay nada que subir.")?;
+    let now = pending(folder)?.ok_or(t("No hay nada que subir.", "There is nothing to push."))?;
     if (now.branch.as_str(), now.head.as_str(), now.place.as_str()) != (branch, head, place) {
-        return Err("El proyecto ha cambiado mientras tanto. Revisa los commits y vuelve a pulsar.".into());
+        return Err(t(
+            "El proyecto ha cambiado mientras tanto. Revisa los commits y vuelve a pulsar.",
+            "The project has changed in the meantime. Check the commits and press again.",
+        )
+        .into());
     }
     let mut git = plain(folder);
     git.args(["push", "--no-follow-tags"]).args(now.track.then_some("--set-upstream"));
@@ -362,7 +408,11 @@ pub fn push(folder: &Path, branch: &str, head: &str, place: &str) -> Result<(), 
     let error = without_passwords(String::from_utf8_lossy(&output.stderr).trim());
     if error.contains("[rejected]") {
         return Err(format!(
-            "Allí hay commits que aquí no tienes. Tráelos antes con «git pull» en la terminal.\n\n{error}"
+            "{}\n\n{error}",
+            t(
+                "Allí hay commits que aquí no tienes. Tráelos antes con «git pull» en la terminal.",
+                "There are commits there that you do not have here. Get them first with “git pull” in the terminal."
+            )
         ));
     }
     Err(error)
@@ -506,7 +556,7 @@ mod tests {
         }
         assert!(commit(&dir, "otra", &["otro.txt".into()], "x").unwrap_err().contains("rama"));
         run(&["checkout", "-q", "--detach"]);
-        assert!(commit(&dir, DETACHED, &["otro.txt".into()], "x").is_err());
+        assert!(commit(&dir, detached(), &["otro.txt".into()], "x").is_err());
         assert_eq!(run(&["rev-parse", "HEAD"]), head);
         assert_eq!(run(&["status", "--porcelain"]), "M  b.txt\n?? otro.txt\n");
         assert_eq!(fs::read_to_string(dir.join("otro.txt")).unwrap(), "nuevo\n");

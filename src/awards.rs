@@ -1,5 +1,6 @@
 //! Contadores y logros. Los logros no se guardan: se deducen de los contadores.
 
+use crate::lang::t;
 use crate::signal::Signal;
 use std::path::{Path, PathBuf};
 use std::{fs, io};
@@ -21,24 +22,73 @@ pub struct Stats {
 }
 
 pub struct Award {
-    pub name: &'static str,
-    pub how: &'static str,
+    /// En español y en inglés.
+    name: (&'static str, &'static str),
+    how: (&'static str, &'static str),
     goal: u32,
     count: fn(&Stats) -> u32,
 }
 
 pub const AWARDS: [Award; 8] = [
-    Award { name: "Primer disquete", how: "Haz un commit", goal: 1, count: |s| s.commits },
-    Award { name: "Caja de disquetes", how: "Haz 10 commits", goal: 10, count: |s| s.commits },
-    Award { name: "Archivo histórico", how: "Haz 100 commits", goal: 100, count: |s| s.commits },
-    Award { name: "En verde", how: "Que algo salga bien", goal: 1, count: |s| s.passed },
-    Award { name: "Semáforo roto", how: "50 veces en verde", goal: 50, count: |s| s.passed },
-    Award { name: "Le pasa a todos", how: "Que algo falle", goal: 1, count: |s| s.failed },
-    Award { name: "Remontada", how: "Acierta tras un fallo", goal: 1, count: |s| s.comebacks },
-    Award { name: "Imparable", how: "5 seguidas en verde", goal: 5, count: |s| s.best_streak },
+    Award {
+        name: ("Primer disquete", "First floppy"),
+        how: ("Haz un commit", "Make a commit"),
+        goal: 1,
+        count: |s| s.commits,
+    },
+    Award {
+        name: ("Caja de disquetes", "Box of floppies"),
+        how: ("Haz 10 commits", "Make 10 commits"),
+        goal: 10,
+        count: |s| s.commits,
+    },
+    Award {
+        name: ("Archivo histórico", "Historic archive"),
+        how: ("Haz 100 commits", "Make 100 commits"),
+        goal: 100,
+        count: |s| s.commits,
+    },
+    Award {
+        name: ("En verde", "All green"),
+        how: ("Que algo salga bien", "Get something right"),
+        goal: 1,
+        count: |s| s.passed,
+    },
+    Award {
+        name: ("Semáforo roto", "Stuck on green"),
+        how: ("50 veces en verde", "Go green 50 times"),
+        goal: 50,
+        count: |s| s.passed,
+    },
+    Award {
+        name: ("Le pasa a todos", "Happens to us all"),
+        how: ("Que algo falle", "Make something fail"),
+        goal: 1,
+        count: |s| s.failed,
+    },
+    Award {
+        name: ("Remontada", "Comeback"),
+        how: ("Acierta tras un fallo", "Pass after a failure"),
+        goal: 1,
+        count: |s| s.comebacks,
+    },
+    Award {
+        name: ("Imparable", "Unstoppable"),
+        how: ("5 seguidas en verde", "5 greens in a row"),
+        goal: 5,
+        count: |s| s.best_streak,
+    },
 ];
 
 impl Award {
+    pub fn name(&self) -> &'static str {
+        t(self.name.0, self.name.1)
+    }
+
+    pub fn how(&self) -> &'static str {
+        t(self.how.0, self.how.1)
+    }
+
     /// Progreso, sin pasar de la meta: `(3, 10)`.
     pub fn progress(&self, stats: &Stats) -> (u32, u32) {
         ((self.count)(stats).min(self.goal), self.goal)
@@ -94,7 +144,12 @@ impl Stats {
             *value = text
                 .lines()
                 .find_map(|line| line.strip_prefix(name)?.strip_prefix(' ')?.trim().parse().ok())
-                .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, format!("falta o está mal «{name}»")))?;
+                .ok_or_else(|| {
+                    io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        format!("{} «{name}»", t("falta o está mal", "missing or wrong:")),
+                    )
+                })?;
         }
         Ok(stats)
     }
@@ -114,7 +169,7 @@ mod tests {
     use Signal::*;
 
     fn earn(stats: &mut Stats, signals: &[Signal]) -> Vec<&'static str> {
-        signals.iter().flat_map(|s| stats.record(*s)).map(|a| a.name).collect()
+        signals.iter().flat_map(|s| stats.record(*s)).map(|a| a.name()).collect()
     }
 
     #[test]

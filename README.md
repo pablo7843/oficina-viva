@@ -1,79 +1,85 @@
 <div align="center">
-<a href="https://pcliment.is-a.dev/"><img src=".github/banner.svg" alt="Oficina viva: una oficina en pixel art donde el personaje programa, los tests salen en verde, hace un commit y se va a dormir" width="100%"></a>
+<a href="https://pcliment.is-a.dev/"><img src=".github/banner.svg" alt="Oficina viva: a pixel art office where the character codes, the tests go green, a commit is made and it goes off to sleep" width="100%"></a>
 </div>
+
+**English** · [Español](README.es.md)
 
 # Oficina viva
 
-Una oficina isométrica en pixel art, en una ventana de escritorio, con un personaje que se mueve por ella y reacciona a lo que programas. Hecha con Rust y [Tauri](https://tauri.app).
+An isometric pixel art office in a desktop window, with a character that walks around and reacts to your coding. The name is Spanish for “living office”. Made with Rust and [Tauri](https://tauri.app).
 
-![La oficina en vista isométrica, con el personaje tumbado en la cama](docs/navidad.png)
+![The office in isometric view, with the character lying on the bed](docs/navidad.png)
 
-| Tests en verde | Algo falla | Commit |
+| Tests are green | Something fails | Commit |
 |---|---|---|
-| ![Celebra con confeti](docs/en-verde.png) | ![Se lleva la mano a la cabeza](docs/fallo.png) | ![El commit nuevo se engancha a la rama, con su hash y su mensaje](docs/commit.png) |
+| ![It celebrates with confetti](docs/en-verde.png) | ![It puts a hand to its head](docs/fallo.png) | ![The new commit hooks onto the branch, with its hash and message](docs/commit.png) |
 
-## Instalarla
+## Install it
 
-Hace falta [Rust](https://rustup.rs) y, en Windows, las C++ Build Tools de Visual Studio.
+You need [Rust](https://rustup.rs) and, on Windows, the Visual Studio C++ Build Tools.
 
 ```
 cargo install --path .
 ```
 
-Instala dos programas: `oficina-viva` (la ventana) y `oficina` (el comando de terminal).
+This installs two programs: `oficina-viva` (the window) and `oficina` (the terminal command).
 
-## Usarla
+## Use it
 
 ```
-oficina run cargo test      # trabaja mientras corre; celebra o se desespera al acabar
-oficina watch               # celebra los commits del repositorio actual
-oficina unwatch             # deja de vigilarlo
-oficina list                # qué repositorios vigila
+oficina run cargo test      # works while it runs; celebrates or despairs at the end
+oficina watch               # celebrates the commits of the current repository
+oficina unwatch             # stops watching it
+oficina list                # which repositories it watches
 ```
 
-`oficina run` conserva la salida y el código de salida del comando, así que se puede usar en scripts. Si la ventana está cerrada, no pasa nada.
+`oficina run` keeps the output and the exit code of the command, so you can use it in scripts. If the window is closed, nothing happens.
 
-La ventana se puede dejar abierta todo el día:
+You can leave the window open all day:
 
-- **Cerrarla la guarda en la bandeja del sistema.** Se vuelve a abrir con un clic en su icono y se sale con el botón derecho, «Salir».
-- **«Mini y siempre visible»**, en ese mismo menú, la encoge y la fija en la esquina de la pantalla.
-- **Tras diez minutos sin actividad** el personaje se duerme.
-- **La decoración cambia con la fecha:** Navidad, invierno, primavera, verano, otoño y Halloween. El calendario de la pared pasa de una a otra. La luz de la calle sigue la hora del ordenador.
-- **Al acercar el ratón, unas flechas señalan lo que se puede pulsar:** la mesa, la cama, la cafetera, la lámpara, el gato, el calendario y la estantería, que abre los ocho logros. También funciona con el tabulador y Enter.
+- **Closing it sends it to the system tray.** Click its icon to open it again; right-click and choose “Quit” to exit.
+- **“Mini and always on top”**, in that same menu, shrinks it and pins it to the corner of the screen.
+- **After ten minutes without activity** the character falls asleep.
+- **The decoration changes with the date:** Christmas, winter, spring, summer, autumn and Halloween. The calendar on the wall moves from one to the next. The light outside follows the computer's clock.
+- **When you bring the mouse closer, arrows point at what you can click:** the desk, the bed, the coffee maker, the lamp, the cat, the calendar and the bookshelf, which opens the eight achievements. Tab and Enter work too.
+- **It speaks English and Spanish.** It uses the system language; the `OFICINA_LANG=en` or `OFICINA_LANG=es` environment variable overrides it, for the window and the terminal.
 
-| Primavera | Verano | Halloween |
+| Spring | Summer | Halloween |
 |---|---|---|
-| ![Cerezo en flor y tulipanes](docs/primavera.png) | ![Piscina, sombrilla y ventilador](docs/verano.png) | ![Calabazas encendidas y un fantasma](docs/halloween.png) |
+| ![Cherry tree in bloom and tulips](docs/primavera.png) | ![Pool, parasol and fan](docs/verano.png) | ![Lit pumpkins and a ghost](docs/halloween.png) |
 
-| Logros | Siesta |
+| Achievements | Nap |
 |---|---|
-| ![Lista de logros](docs/logros.png) | ![Durmiendo con la luz apagada](docs/siesta.png) |
+| ![List of achievements](docs/logros.png) | ![Sleeping with the light off](docs/siesta.png) |
 
-## Ver los cambios, hacer commit y subirlos
+The screenshots show the Spanish version.
 
-Al pulsar la mesa se abre el panel de cambios: qué archivos has tocado desde el último commit y qué líneas. Se actualiza solo mientras programas. Los proyectos se añaden desde el propio panel o con `oficina watch`.
+## See your changes, commit and push them
 
-![Lista de archivos cambiados, el diff de uno y el formulario del commit](docs/cambios.png)
+Clicking the desk opens the changes panel: which files you have touched since the last commit, and which lines. It refreshes by itself while you code. Projects are added from the panel itself or with `oficina watch`.
 
-Para hacer un commit, marca los archivos, escribe el mensaje y pulsa el botón (o Ctrl+Intro). Entra solo lo marcado, tal como está en el disco; lo que tuvieras preparado de otros archivos se queda como estaba. Si un archivo suele llevar claves, como `.env`, avisa y pide un segundo clic; se fija solo en el nombre.
+![List of changed files, the diff of one of them and the commit form](docs/cambios.png)
 
-Usa el Git que tengas instalado, con tu usuario y tus hooks. Mirar no escribe nada en el proyecto.
+To make a commit, select the files, write the message and press the button (or Ctrl+Enter). Only what you selected goes in, exactly as it is on disk; whatever you had staged from other files stays as it was. If a file usually contains keys, such as `.env`, it warns you and asks for a second click; it only looks at the name.
 
-Abajo se ven los commits que faltan por subir y adónde irían. «Subir a GitHub» sube solo esos, y solo la rama en la que estás; las etiquetas no. Nunca fuerza: si allí hay commits que no tienes, se rechaza y toca hacer `git pull` en la terminal. La lista compara con la última vez que Git habló con el servidor.
+It uses the Git you have installed, with your user and your hooks. Looking writes nothing to the project.
 
-## Privacidad
+At the bottom you can see the commits still to be pushed and where they would go. “Push to GitHub” pushes only those, and only the branch you are on; not the tags. It never forces: if there are commits there that you do not have, the push is rejected and you need to run `git pull` in the terminal. The list compares with the last time Git talked to the server.
 
-Todo se queda en tu equipo salvo los commits que subas tú con el botón. La app no se conecta por su cuenta, y del acceso a GitHub se encarga Git: no ve ni guarda tu contraseña. Solo se vigilan los repositorios que añades, y de ellos se leen el historial de git (`logs/HEAD`), para saber si hay un commit nuevo y enseñar su hash y su mensaje, y los cambios sin guardar, solo mientras el panel está abierto. Nada de eso se guarda. La lista está en `~/.oficina-viva.txt` y los contadores de los logros, en `~/.oficina-viva-logros.txt`.
+## Privacy
 
-## Cómo está hecha
+Everything stays on your computer except the commits you push yourself with the button. The app never connects on its own, and Git takes care of access to GitHub: the app neither sees nor stores your password. Only the repositories you add are watched. From them it reads the git history (`logs/HEAD`), to know if there is a new commit and show its hash and message, and the uncommitted changes, only while the panel is open. None of that is stored. The list is in `~/.oficina-viva.txt` and the achievement counters, in `~/.oficina-viva-logros.txt`.
 
-- `src/office.rs`: la máquina de estados. Recibe la hora desde fuera, así que los tests son instantáneos.
-- `src/signal.rs`: las señales y su viaje de la terminal a la ventana, por UDP en `127.0.0.1`. El puerto evita además que se abran dos ventanas.
-- `src/awards.rs`: contadores y logros.
-- `src/watch.rs`: la lista de repositorios y la detección de commits.
-- `src/git.rs`: el estado, los diffs, los commits y las subidas de un proyecto, a través de Git.
-- `src/main.rs`: la ventana y la bandeja del sistema. Un hilo es dueño del estado y recibe las señales por un canal.
-- `src/bin/oficina.rs`: el comando de terminal.
-- `ui/`: el dibujo en canvas 2D, sin librerías ni paso de compilación. `iso.js` es la proyección, `room.js` los muebles, `outside.js` la calle, `season.js` las épocas del año, `commit.js` la animación del commit, `actor.js` los paseos del personaje y `office.js` lo junta todo. `git.js`, `diff.js` y `secrets.js` son el panel de cambios, en HTML.
+## How it is made
 
-`cargo test` pasa los tests de Rust y `node tests/actor.check.mjs`, `node tests/season.check.mjs`, `node tests/diff.check.mjs` y `node tests/secrets.check.mjs`, los de los paseos, las fechas, el diff y el aviso de claves.
+- `src/office.rs`: the state machine. It is given the time from outside, so the tests are instant.
+- `src/signal.rs`: the signals and their trip from the terminal to the window, over UDP on `127.0.0.1`. The port also prevents two windows from opening.
+- `src/awards.rs`: counters and achievements.
+- `src/watch.rs`: the list of repositories and the detection of commits.
+- `src/git.rs`: a project's status, diffs, commits and pushes, through Git.
+- `src/lang.rs`: English or Spanish, for the window, the tray and the terminal. `ui/lang.js` does the same for the drawing and the panel.
+- `src/main.rs`: the window and the system tray. One thread owns the state and receives the signals through a channel.
+- `src/bin/oficina.rs`: the terminal command.
+- `ui/`: the drawing on a 2D canvas, with no libraries and no build step. `iso.js` is the projection, `room.js` the furniture, `outside.js` the street, `season.js` the seasons, `commit.js` the commit animation, `actor.js` the character's walks, and `office.js` puts it all together. `git.js`, `diff.js` and `secrets.js` are the changes panel, in HTML.
+
+`cargo test` runs the Rust tests, and `node tests/actor.check.mjs`, `node tests/season.check.mjs`, `node tests/diff.check.mjs` and `node tests/secrets.check.mjs` run those for the walks, the dates, the diff and the warning about keys.
