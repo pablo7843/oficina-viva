@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { Git, Stats } from '../web/git.js';
 import { parse } from '../ui/diff.js';
 import { lights } from '../ui/lights.js';
+import { DECOR } from '../ui/decor.js';
+import { MEDALS } from '../ui/medals.js';
 
 let clock = Date.UTC(2026, 0, 10, 12); const git = new Git(() => clock), find = name => git.branches()[1].find(b => b[0] === name), all = () => git.changes()[1].map(f => f[1]);
 const save = message => git.commit(git.here, all(), message), head = () => git.pending()[1];
@@ -33,9 +35,13 @@ assert.deepEqual(git.today(clock / 1000 - 3600)[0][1].Ok.sort(), ['cuatro', 'dos
 
 // Los mismos logros que la app, y puntos para desbloquear algo con el primer commit.
 const stats = new Stats(); assert.deepEqual(stats.record('commit'), ['Primer disquete']); assert.equal(stats.tally()[0], 50); assert.deepEqual(stats.record('failed'), ['Le pasa a todos']); assert.deepEqual(stats.record('passed'), ['En verde', 'Remontada']);
-const rust = readFileSync(new URL('../src/awards.rs', import.meta.url), 'utf8'); for (const [name, how, , goal] of stats.awards()) assert.ok(rust.includes(`("${name}"`) && rust.includes(`("${how}"`) && rust.includes(`goal: ${goal},`), name);
+const rust = readFileSync(new URL('../src/awards.rs', import.meta.url), 'utf8'); const flat = rust.replace(/\s+/g, ' ').replaceAll('( ', '('); assert.equal(stats.awards().length, [...flat.matchAll(/ award\("/g)].length);
+for (const [name, how, , goal, id] of stats.awards()) { const at = flat.indexOf(`award("${id}", ("${name}"`), line = flat.slice(at, at + 260); assert.ok(at > 0 && line.includes(`("${how}"`) && line.includes(`), ${goal}, |s|`), name); assert.ok(MEDALS.includes(id), `falta la medalla de ${id}`); }
+for (const d of DECOR) if (d.award) assert.ok(stats.awards().some(a => a[4] === d.award), `${d.id}: no hay logro ${d.award}`);
+// Tres días seguidos con commits; el mismo día no cuenta dos veces.
+const days = new Stats(); assert.deepEqual([[100, 12], [100, 7], [101, 3], [103, 12], [104, 12], [105, 12]].map(a => days.commitAt(...a).length), [0, 1, 1, 0, 0, 1]);
 
 // La demo contesta a todo lo que pide la ventana.
 const demo = readFileSync(new URL('../web/demo.js', import.meta.url), 'utf8');
-for (const file of ['main', 'git', 'branches', 'board']) for (const [, name] of readFileSync(new URL(`../ui/${file}.js`, import.meta.url), 'utf8').matchAll(/invoke\('(\w+)'/g)) assert.match(demo, new RegExp(`\\b${name}:`), name);
+for (const file of ['main', 'git', 'branches', 'board', 'wardrobe']) for (const [, name] of readFileSync(new URL(`../ui/${file}.js`, import.meta.url), 'utf8').matchAll(/invoke\('(\w+)'/g)) assert.match(demo, new RegExp(`\\b${name}:`), name);
 console.log('web: ok');

@@ -146,23 +146,53 @@ export class Git {
 
 /** Contadores y logros: los de src/awards.rs. */
 const AWARDS = [
-  [t('Primer disquete', 'First floppy'), t('Haz un commit', 'Make a commit'), 1, 'commits'], [t('Caja de disquetes', 'Box of floppies'), t('Haz 10 commits', 'Make 10 commits'), 10, 'commits'],
-  [t('Archivo histórico', 'Historic archive'), t('Haz 100 commits', 'Make 100 commits'), 100, 'commits'], [t('En verde', 'All green'), t('Que algo salga bien', 'Get something right'), 1, 'passed'],
-  [t('Semáforo roto', 'Stuck on green'), t('50 veces en verde', 'Go green 50 times'), 50, 'passed'], [t('Le pasa a todos', 'Happens to us all'), t('Que algo falle', 'Make something fail'), 1, 'failed'],
-  [t('Remontada', 'Comeback'), t('Acierta tras un fallo', 'Pass after a failure'), 1, 'comebacks'], [t('Imparable', 'Unstoppable'), t('5 seguidas en verde', '5 greens in a row'), 5, 'best'],
+  ['floppy', t('Primer disquete', 'First floppy'), t('Haz un commit', 'Make a commit'), 1, 'commits'],
+  ['box', t('Caja de disquetes', 'Box of floppies'), t('Haz 10 commits', 'Make 10 commits'), 10, 'commits'],
+  ['archive', t('Archivo histórico', 'Historic archive'), t('Haz 100 commits', 'Make 100 commits'), 100, 'commits'],
+  ['servers', t('Sala de servidores', 'Server room'), t('Haz 500 commits', 'Make 500 commits'), 500, 'commits'],
+  ['habit', t('Costumbre', 'Habit'), t('Commits 3 días seguidos', 'Commits 3 days in a row'), 3, 'best_run'],
+  ['week', t('Semana redonda', 'Perfect week'), t('Commits 7 días seguidos', 'Commits 7 days in a row'), 7, 'best_run'],
+  ['month', t('Un mes de oficio', 'A month of craft'), t('30 días con commits', '30 days with commits'), 30, 'days'],
+  ['early', t('Madrugador', 'Early bird'), t('Un commit antes de las 8', 'A commit before 8 am'), 1, 'early'],
+  ['owl', t('Búho', 'Night owl'), t('Un commit de madrugada', 'A commit after midnight'), 1, 'late'],
+  ['green', t('En verde', 'All green'), t('Que algo salga bien', 'Get something right'), 1, 'passed'],
+  ['lights', t('Semáforo roto', 'Stuck on green'), t('50 veces en verde', 'Go green 50 times'), 50, 'passed'],
+  ['unstoppable', t('Imparable', 'Unstoppable'), t('5 seguidas en verde', '5 greens in a row'), 5, 'best_streak'],
+  ['untouchable', t('Intocable', 'Untouchable'), t('20 seguidas en verde', '20 greens in a row'), 20, 'best_streak'],
+  ['bug', t('Le pasa a todos', 'Happens to us all'), t('Que algo falle', 'Make something fail'), 1, 'failed'],
+  ['comeback', t('Remontada', 'Comeback'), t('Acierta tras un fallo', 'Pass after a failure'), 1, 'comebacks'],
+  ['lives', t('Siete vidas', 'Seven lives'), t('7 fallos arreglados', 'Fix 7 failures'), 7, 'comebacks'],
+  ['parcel', t('Primer envío', 'First delivery'), t('Sube tus commits', 'Push your commits'), 1, 'pushes'],
+  ['courier', t('Repartidor', 'Courier'), t('Sube commits 15 veces', 'Push 15 times'), 15, 'pushes'],
+  ['mail', t('Ha llegado el correo', 'You have mail'), t('Recoge lo nuevo', 'Collect what is new'), 1, 'pulls'],
+  ['brick', t('Primera planta', 'First floor'), t('Construye una rama', 'Build a branch'), 1, 'branches'],
+  ['builder', t('Constructor', 'Builder'), t('Construye 5 ramas', 'Build 5 branches'), 5, 'branches'],
+  ['done', t('Obra terminada', 'Work finished'), t('Cierra una planta', 'Close a floor'), 1, 'closed'],
+  ['cuddles', t('Mimos', 'Cuddles'), t('Acaricia al gato 25 veces', 'Pet the cat 25 times'), 25, 'pets'],
+  ['coffee', t('Cafetero', 'Coffee lover'), t('Tómate 10 cafés', 'Have 10 coffees'), 10, 'coffees'],
 ];
 export class Stats {
-  commits = 0; passed = 0; failed = 0; streak = 0; best = 0; comebacks = 0;
+  commits = 0; passed = 0; failed = 0; streak = 0; best_streak = 0; comebacks = 0; pushes = 0; pulls = 0; branches = 0; closed = 0; pets = 0; coffees = 0; early = 0; late = 0; days = 0; run = 0; best_run = 0; last_day = 0;
   /** En la demo todo vale por diez, para desbloquear algo en la primera visita. */
   static TIMES = 10;
-  /** Apunta la señal y devuelve los logros nuevos. */
+  /** Hace un cambio y devuelve los logros nuevos. */
+  change(act) { const before = this.awards(); act(); return this.awards().filter(([, , n, goal], i) => n === goal && before[i][2] < goal).map(a => a[0]); }
   record(signal) {
-    const before = this.awards();
-    if (signal === 'commit') this.commits++;
-    if (signal === 'failed') { this.failed++; this.streak = 0; }
-    if (signal === 'passed') { this.passed++; if (this.failed && !this.streak) this.comebacks++; this.best = Math.max(this.best, ++this.streak); }
-    return this.awards().filter(([, , n, goal], i) => n === goal && before[i][2] < goal).map(a => a[0]);
+    return this.change(() => {
+      if (signal === 'commit') this.commits++;
+      if (signal === 'failed') { this.failed++; this.streak = 0; }
+      if (signal === 'passed') { this.passed++; if (this.failed && !this.streak) this.comebacks++; this.best_streak = Math.max(this.best_streak, ++this.streak); }
+    });
   }
-  awards() { return AWARDS.map(([name, how, goal, key]) => [name, how, Math.min(this[key], goal), goal]); }
+  /** `what`: pushes, pulls, branches, closed, pets o coffees. */
+  did(what) { return this.change(() => { this[what]++; }); }
+  commitAt(day, hour) {
+    return this.change(() => {
+      if (hour < 5) this.late++; else if (hour < 8) this.early++;
+      if (day <= this.last_day) return;
+      this.run = day - this.last_day === 1 ? this.run + 1 : 1; this.days++; this.last_day = day; this.best_run = Math.max(this.best_run, this.run);
+    });
+  }
+  awards() { return AWARDS.map(([id, name, how, goal, key]) => [name, how, Math.min(this[key], goal), goal, id]); }
   tally() { return [(this.commits * 5 + this.comebacks * 3 + this.passed) * Stats.TIMES, this.passed, this.comebacks]; }
 }

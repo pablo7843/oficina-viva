@@ -6,23 +6,20 @@ export const C = {
 };
 
 // El encapuchado, por piezas de 14 de ancho: cabeza, cuerpo y piernas, de frente (mira abajo a la derecha) y de espaldas.
-export const S = {
-  headF: ['....kkkkkk....', '..kkHHHHHHkk..', '.kHHHHHHHHHHk.', '.kHHHHHHHHHHk.', 'kHHHHhhhhhhHHk', 'kHHHhkkkkkkhHk', 'kHHhkkkkkkkkhk', 'kHHhkkkkkkkkhk', 'kHHhkkkkkkkkhk', 'kHHHhkkkkkkhHk', '.kHHHhhhhhhHk.', '..kkHHHHHHkk..'],
-  headB: ['....kkkkkk....', '..kkHHHHHHkk..', '.kHHHHHHHHHHk.', '.kHHHHHHHHHHk.', 'kHHHHHHHHHHHHk', 'kHHHHHHHHHHHHk', 'kHHHHHhhHHHHHk', 'kHHHHhHHhHHHHk', 'kHHHHhHHhHHHHk', 'kHHHHHhhHHHHHk', '.kHHHHHHHHHHk.', '..kkHHHHHHkk..'],
+const S = {
+  headF: ['....kkkkkk....', '..kkllllHHkk..', '.kllHHHHHHHHk.', '.klHHHHHHHHHk.', 'klHHHhhhhhhHHk', 'klHHhkkkkkkhHk', 'kHHhkkkkkkkkhk', 'kHHhkkkkkkkkhk', 'kHHhkkkkkkkkhk', 'kHHHhkkkkkkhhk', '.kHHHhhhhhhhk.', '..kkhhhhhhkk..'],
+  headB: ['....kkkkkk....', '..kkllllHHkk..', '.kllHHHHHHHHk.', '.klHHHHHHHHHk.', 'klHHHHHHHHHHhk', 'klHHHHHHHHHHhk', 'kHHHHHhhHHHHhk', 'kHHHHhHHhHHHhk', 'kHHHHhHHhHHHhk', 'kHHHHHhhHHHhhk', '.kHHHHHHHHhhk.', '..kkhhhhhhkk..'],
   // Gorros, del mismo ancho que la cabeza
-  santa: ['....kkkkk.....', '..kkrrrrrkkk..', '.krrrrrrrrrwwk', '.krrrrrrrrkwwk', 'kwwwwwwwwwwwkk', 'kwwwwwwwwwwwwk', '.kkkkkkkkkkkk.'],
+  santa: ['.....kkkkk......', '...kkrrrrrkk....', '..krrrrrrrrrk...', '.krrrrrrrrRkrk..', '.krrrrrrrRRkkrk.', 'kwwwwwwwwwwwkwwk', 'kwwwwwwwwwsskwsk', '.kkkkkkkkkkkkkk.'],
   witch: ['......kk......', '.....kPPk.....', '.....kPPPk....', '....kPPPPk....', '...kPPPPPPk...', '...kaaaaaak...', '.kkPPPPPPPPkk.', 'kPPPPPPPPPPPPk', '.kkkkkkkkkkkk.'],
   straw: ['....kkkkkk....', '...kAAAAAAk...', '...krrrrrrk...', '.kkAAAAAAAAkk.', 'kAAAAAAAAAAAAk', '.kkkkkkkkkkkk.'],
   beanie: ['.....kwwk.....', '...kkCCCCkk...', '..kCCCCCCCCk..', '.kCCCCCCCCCCk.', '.kwwwwwwwwwwk.', '.kwwwwwwwwwwk.'],
-  bodyF: ['..kHHHHHHHHk..', '.kHHHaHHaHHHk.', '.kHHHaHHaHHHk.', '.kHHHHHHHHHHk.', '.kHkHHHHHHkHk.', '.kHkHhhhhHkHk.', '.kHkHhhhhHkHk.', '.kmkHHHHHHkmk.', '..kkhhhhhhkk..'],
-  bodyB: ['..kHHHHHHHHk..', '.kHHHHHHHHHHk.', '.kHHHHHHHHHHk.', '.kHHHHHHHHHHk.', '.kHkHHHHHHkHk.', '.kHkHHHHHHkHk.', '.kHkHHHHHHkHk.', '.kmkHHHHHHkmk.', '..kkhhhhhhkk..'],
-  bodyUp: ['..kHHHHHHHHk..', '..kHHaHHaHHk..', '..kHHaHHaHHk..', '..kHHHHHHHHk..', '..kHHHHHHHHk..', '..kHHhhhhHHk..', '..kHHhhhhHHk..', '..kHHHHHHHHk..', '..kkhhhhhhkk..'],
-  stand: ['..kJJJJJJJJk..', '..kJJJkkJJJk..', '..kJJk..kJJk..', '..kJJk..kJJk..', '..kwwk..kwwk..', '...kk....kk...'],
-  step1: ['..kJJJJJJJJk..', '..kJJJkkJJJk..', '..kJJk..kJJk..', '..kwwk..kJJk..', '...kk...kwwk..', '.........kk...'],
-  step2: ['..kJJJJJJJJk..', '..kJJJkkJJJk..', '..kJJk..kJJk..', '..kJJk..kwwk..', '..kwwk...kk...', '...kk.........'],
-  catsleep: ['.........k..k', '..kkkkkk.kkkk', '.kkkkkkkkkSkS', 'kkkkkkkkkkkkk', 'kkkkkkkkkkkk.'],
-  catsit: ['k.....k..', 'kk...kk..', 'kkkkkkk..', 'knkkknk..', 'kkkkkkk..', '.kkkkk..k', '.kkkkkk.k', '.kkkkkkkk', '.k.k.kkk.'],
-  catsit2: ['k.....k..', 'kk...kk..', 'kkkkkkk..', 'knkkknk..', 'kkkkkkk.k', '.kkkkk..k', '.kkkkkk.k', '.kkkkkkk.', '.k.k.kkk.'],
+  bodyF: ['..klHHHHHHhk..', '.klHHaHHaHHhk.', '.klHHaHHaHHhk.', '.klHHHHHHHHhk.', '.kHkHHHHHHkhk.', '.kHkhhhhhhkhk.', '.kHkHhhhhHkhk.', '.kmkHHHHHhkmk.', '..kkhhhhhhkk..'],
+  bodyB: ['..klHHHHHHhk..', '.klHHHHHHHHhk.', '.klHHHHHHHHhk.', '.klHHHHHHHHhk.', '.kHkHHHHHHkhk.', '.kHkHHHHHHkhk.', '.kHkHHHHHHkhk.', '.kmkHHHHHhkmk.', '..kkhhhhhhkk..'],
+  bodyUp: ['..klHHHHHHhk..', '..klHaHHaHhk..', '..klHaHHaHhk..', '..klHHHHHHhk..', '..klHHHHHHhk..', '..kHhhhhhhhk..', '..kHHhhhhHhk..', '..kHHHHHHHhk..', '..kkhhhhhhkk..'],
+  stand: ['..kJJJJJJJjk..', '..kJJJkkJJjk..', '..kJJk..kJjk..', '..kJJk..kJjk..', '..kwwk..kwwk..', '..kvvk..kvvk..'],
+  step1: ['..kJJJJJJJjk..', '..kJJJkkJJjk..', '..kJJk..kJjk..', '..kwwk..kJjk..', '..kvvk..kwwk..', '...kk...kvvk..'],
+  step2: ['..kJJJJJJJjk..', '..kJJJkkJJjk..', '..kJJk..kJjk..', '..kJJk..kwwk..', '..kwwk..kvvk..', '..kvvk...kk...'],
   heart: ['.r.r.', 'rrrrr', 'rrrrr', '.rrr.', '..r..'],
   trophy: ['..aaaaaaa..', 'aaaaaaaaaaa', 'a.aaaaaaa.a', 'a.aaaaaaa.a', '.aaaaaaaaa.', '...aaaaa...', '....aaa....', '.....a.....', '....aaa....', '...aaaaa...'],
   cup: ['aaaaaaa', 'aaAAaaa', '.aAaaa.', '..aaa..', '...a...', '..aaa..'],

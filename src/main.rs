@@ -1,7 +1,7 @@
 // Sin consola negra detrás de la ventana en la versión final.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use oficina_core::awards::{self, AWARDS, Stats};
+use oficina_core::awards::{self, AWARDS, Award, Deed, Stats};
 use oficina_core::lang::t;
 use oficina_core::office::{Mood, Office};
 use oficina_core::{git, signal, signal::Signal, watch};
@@ -22,15 +22,29 @@ fn poke(tx: State<Sender<Signal>>) {
     let _ = tx.send(Signal::Working);
 }
 
-/// Nombre, cómo se consigue, progreso y meta de cada logro.
+/// Nombre, cómo se consigue, progreso, meta e identificador de cada logro.
+type AwardRow = (&'static str, &'static str, u32, u32, &'static str);
+
 #[tauri::command]
-fn list_awards(stats: State<Mutex<Stats>>) -> Vec<(&'static str, &'static str, u32, u32)> {
+fn list_awards(stats: State<Mutex<Stats>>) -> Vec<AwardRow> {
     let stats = stats.lock().unwrap();
-    let row = |a: &awards::Award| {
+    let row = |a: &Award| {
         let (done, goal) = a.progress(&stats);
-        (a.name(), a.how(), done, goal)
+        (a.name(), a.how(), done, goal, a.id)
     };
     AWARDS.iter().map(row).collect()
+}
+
+/// Un mimo al gato o un café. Lo demás lo apunta Rust al hacerlo.
+#[tauri::command]
+fn treat(app: AppHandle, coffee: bool) {
+    reward(&app, |s| s.did(if coffee { Deed::Coffee } else { Deed::Pet }));
+}
+
+/// Día y hora local del commit que se acaba de ver, para las rachas de días.
+#[tauri::command]
+fn commit_day(app: AppHandle, day: u32, hour: u32) {
+    reward(&app, |s| s.commit_at(day, hour));
 }
 
 /// Puntos, aciertos y fallos arreglados.
@@ -105,8 +119,10 @@ fn pending(repo: String) -> Result<Option<Pending>, String> {
 
 /// Sube lo que se está viendo. `head` y `place` son los de la lista de pendientes.
 #[tauri::command(async)]
-fn push(repo: String, branch: String, head: String, place: String) -> Result<(), String> {
-    git::push(&folder_of(&repo)?, &branch, &head, &place)
+fn push(app: AppHandle, repo: String, branch: String, head: String, place: String) -> Result<(), String> {
+    git::push(&folder_of(&repo)?, &branch, &head, &place)?;
+    reward(&app, |s| s.did(Deed::Push));
+    Ok(())
 }
 
 /// Nombre, si estás en ella, si es la principal, si está aquí, si está en el servidor, commits sin subir,
@@ -130,8 +146,10 @@ fn switch_branch(repo: String, from: String, to: String) -> Result<(), String> {
 }
 
 #[tauri::command(async)]
-fn create_branch(repo: String, from: String, name: String) -> Result<(), String> {
-    git::create(&folder_of(&repo)?, &from, &name)
+fn create_branch(app: AppHandle, repo: String, from: String, name: String) -> Result<(), String> {
+    git::create(&folder_of(&repo)?, &from, &name)?;
+    reward(&app, |s| s.did(Deed::Branch));
+    Ok(())
 }
 
 /// Solo cuando lo pides: la app no se conecta sola.
@@ -141,8 +159,12 @@ fn fetch(repo: String) -> Result<(), String> {
 }
 
 #[tauri::command(async)]
-fn pull(repo: String, branch: String) -> Result<usize, String> {
-    git::pull(&folder_of(&repo)?, &branch)
+fn pull(app: AppHandle, repo: String, branch: String) -> Result<usize, String> {
+    let count = git::pull(&folder_of(&repo)?, &branch)?;
+    if count > 0 {
+        reward(&app, |s| s.did(Deed::Pull));
+    }
+    Ok(count)
 }
 
 /// Devuelve el mensaje, para no tener que escribirlo otra vez.
@@ -152,8 +174,10 @@ fn undo_commit(repo: String, branch: String, head: String) -> Result<String, Str
 }
 
 #[tauri::command(async)]
-fn close_branch(repo: String, name: String) -> Result<(), String> {
-    git::close(&folder_of(&repo)?, &name)
+fn close_branch(app: AppHandle, repo: String, name: String) -> Result<(), String> {
+    git::close(&folder_of(&repo)?, &name)?;
+    reward(&app, |s| s.did(Deed::Close));
+    Ok(())
 }
 
 /// Abre en el navegador la página de GitHub para pedir que la rama entre en la principal. Crearla es cosa tuya.
@@ -195,15 +219,17 @@ fn emit(app: &AppHandle, event: &str, text: &str) {
     }
 }
 
-/// Apunta la señal, guarda los contadores y anuncia los logros nuevos.
-fn record(app: &AppHandle, signal: Signal, can_save: bool) {
-    if signal == Signal::Working {
-        return; // No cuenta para nada y llega cada pocos segundos.
-    }
+/// Si se pueden guardar los contadores.
+struct CanSave(bool);
+
+/// Cambia los contadores, los guarda y anuncia los logros nuevos.
+fn reward(app: &AppHandle, act: impl FnOnce(&mut Stats) -> Vec<&'static Award>) {
     let state = app.state::<Mutex<Stats>>();
     let mut stats = state.lock().unwrap();
-    let earned = stats.record(signal);
-    if can_save && let Err(e) = awards::stats_path().and_then(|path| stats.save(&path)) {
+    let earned = act(&mut stats);
+    if app.state::<CanSave>().0
+        && let Err(e) = awards::stats_path().and_then(|path| stats.save(&path))
+    {
         eprintln!("{}: {e}", t("no puedo guardar los logros", "cannot save the achievements"));
     }
     drop(stats);
@@ -213,7 +239,7 @@ fn record(app: &AppHandle, signal: Signal, can_save: bool) {
 }
 
 /// Hilo dueño del estado: duerme hasta que llega una señal o toca cambiar, sin sondear.
-fn run_office(app: AppHandle, rx: Receiver<Signal>, can_save: bool) {
+fn run_office(app: AppHandle, rx: Receiver<Signal>) {
     let mut office = Office::new(Instant::now());
     let mut shown = Mood::Resting;
     loop {
@@ -232,7 +258,10 @@ fn run_office(app: AppHandle, rx: Receiver<Signal>, can_save: bool) {
         match next {
             Ok(signal) => {
                 office.receive(signal, Instant::now());
-                record(&app, signal, can_save);
+                // «Trabajando» no cuenta para nada y llega cada pocos segundos.
+                if signal != Signal::Working {
+                    reward(&app, |s| s.record(signal));
+                }
             }
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => return,
@@ -346,10 +375,13 @@ fn main() {
         .plugin(tauri::plugin::Builder::<_, ()>::new("lang").js_init_script(lang).build())
         .manage(tx.clone())
         .manage(Mutex::new(stats))
+        .manage(CanSave(can_save))
         .invoke_handler(generate_handler![
             poke,
             list_awards,
             tally,
+            treat,
+            commit_day,
             today,
             checks,
             projects,
@@ -402,7 +434,7 @@ fn main() {
                 };
                 thread::spawn(move || signal::listen(socket, |s| tx.send(s).is_ok(), on_show));
             }
-            thread::spawn(move || run_office(handle, rx, can_save));
+            thread::spawn(move || run_office(handle, rx));
             Ok(())
         })
         .run(tauri::generate_context!())

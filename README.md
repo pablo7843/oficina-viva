@@ -45,7 +45,7 @@ You can leave the window open all day:
 - **“Mini and always on top”**, in that same menu, shrinks it and pins it to the corner of the screen.
 - **After ten minutes without activity** the character falls asleep.
 - **The decoration changes with the date:** Christmas, winter, spring, summer, autumn and Halloween. The calendar on the wall moves from one to the next. The light outside follows the computer's clock.
-- **When you bring the mouse closer, arrows point at what you can click:** the desk, the bed, the coffee maker, the lamp, the cat, the calendar and the bookshelf, which opens the eight achievements. Tab and Enter work too.
+- **When you bring the mouse closer, arrows point at what you can click:** the desk, the bed, the coffee maker, the lamp, the cat, the calendar, the board, the bookshelf with the achievements and the character itself, to dress it up. Tab and Enter work too.
 - **It speaks English and Spanish.** It uses the system language; the `OFICINA_LANG=en` or `OFICINA_LANG=es` environment variable overrides it, for the window and the terminal.
 
 | Spring | Summer | Halloween |
@@ -76,6 +76,7 @@ Clicking the branch name opens the building: each branch is a floor, your charac
 
 ![Looking on GitHub, collecting a commit, going to another floor and pushing its boxes](docs/edificio.gif)
 
+- When you push, the boxes drop into the truck and leave. A floor with cobwebs has gone three weeks or more without commits.
 - Unsaved changes come with you. If they clash with the other branch, you are not moved and nothing is touched.
 - The main branch is the ground floor. Pushing to it always asks for confirmation and offers a new branch instead.
 - “Look on GitHub” checks for new branches and commits. It changes neither your files nor your branches.
@@ -85,9 +86,14 @@ Clicking the branch name opens the building: each branch is a floor, your charac
 - When everything on a branch is already on the main one, its floor can be closed. Only the copy on your computer is deleted.
 - If the project is public and has automatic checks on GitHub (Actions), “Look on GitHub” turns on a traffic light on each floor: passed, running or failed.
 
-## The board: your day, points and decoration
+## Your day, the wardrobe and the achievements
 
-Click the board to see the commits you made today in each project, the failures you fixed and your points: 5 per commit, 3 for fixing a failure and 1 each time something goes well. Points unlock hoodies, rugs, a poster, a beanbag and an arcade machine.
+- **Today** (the board): the commits you made today in each project, the failures you fixed and one box per commit.
+- **Wardrobe** (click the character): hats, glasses, hoodies, prints, scarves, trousers and shoes. You see it on straight away, from the front and in the mirror. You can try on what you do not have yet.
+- **Office**: the cat, the rug, the wall and furniture such as a fish tank, a beanbag or an arcade machine, seen in your own room.
+- **Achievements** (the bookshelf): 24 medals, some with a prize for the character.
+
+A commit gives 5 points, fixing a failure 3, and each time something goes well, 1. Points are not spent: they unlock things as they add up.
 
 ## Privacy
 

@@ -19,9 +19,37 @@ pub struct Stats {
     best_streak: u32,
     /// Veces que ha salido bien justo después de fallar.
     comebacks: u32,
+    pushes: u32,
+    pulls: u32,
+    /// Ramas creadas y cerradas desde el edificio.
+    branches: u32,
+    closed: u32,
+    pets: u32,
+    coffees: u32,
+    /// Commits antes de las ocho y de madrugada.
+    early: u32,
+    late: u32,
+    /// Días con algún commit, los que van seguidos, el récord y el último, contado desde 1970.
+    days: u32,
+    run: u32,
+    best_run: u32,
+    last_day: u32,
+}
+
+/// Lo que se hace en la ventana y también cuenta.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Deed {
+    Push,
+    Pull,
+    Branch,
+    Close,
+    Pet,
+    Coffee,
 }
 
 pub struct Award {
+    /// El dibujo de la medalla y el premio que desbloquea se buscan por este nombre en `ui/`.
+    pub id: &'static str,
     /// En español y en inglés.
     name: (&'static str, &'static str),
     how: (&'static str, &'static str),
@@ -29,55 +57,58 @@ pub struct Award {
     count: fn(&Stats) -> u32,
 }
 
-pub const AWARDS: [Award; 8] = [
-    Award {
-        name: ("Primer disquete", "First floppy"),
-        how: ("Haz un commit", "Make a commit"),
-        goal: 1,
-        count: |s| s.commits,
-    },
-    Award {
-        name: ("Caja de disquetes", "Box of floppies"),
-        how: ("Haz 10 commits", "Make 10 commits"),
-        goal: 10,
-        count: |s| s.commits,
-    },
-    Award {
-        name: ("Archivo histórico", "Historic archive"),
-        how: ("Haz 100 commits", "Make 100 commits"),
-        goal: 100,
-        count: |s| s.commits,
-    },
-    Award {
-        name: ("En verde", "All green"),
-        how: ("Que algo salga bien", "Get something right"),
-        goal: 1,
-        count: |s| s.passed,
-    },
-    Award {
-        name: ("Semáforo roto", "Stuck on green"),
-        how: ("50 veces en verde", "Go green 50 times"),
-        goal: 50,
-        count: |s| s.passed,
-    },
-    Award {
-        name: ("Le pasa a todos", "Happens to us all"),
-        how: ("Que algo falle", "Make something fail"),
-        goal: 1,
-        count: |s| s.failed,
-    },
-    Award {
-        name: ("Remontada", "Comeback"),
-        how: ("Acierta tras un fallo", "Pass after a failure"),
-        goal: 1,
-        count: |s| s.comebacks,
-    },
-    Award {
-        name: ("Imparable", "Unstoppable"),
-        how: ("5 seguidas en verde", "5 greens in a row"),
-        goal: 5,
-        count: |s| s.best_streak,
-    },
+type Text = (&'static str, &'static str);
+const fn award(id: &'static str, name: Text, how: Text, goal: u32, count: fn(&Stats) -> u32) -> Award {
+    Award { id, name, how, goal, count }
+}
+
+pub const AWARDS: [Award; 24] = [
+    award("floppy", ("Primer disquete", "First floppy"), ("Haz un commit", "Make a commit"), 1, |s| s.commits),
+    award("box", ("Caja de disquetes", "Box of floppies"), ("Haz 10 commits", "Make 10 commits"), 10, |s| s.commits),
+    award("archive", ("Archivo histórico", "Historic archive"), ("Haz 100 commits", "Make 100 commits"), 100, |s| {
+        s.commits
+    }),
+    award("servers", ("Sala de servidores", "Server room"), ("Haz 500 commits", "Make 500 commits"), 500, |s| {
+        s.commits
+    }),
+    award("habit", ("Costumbre", "Habit"), ("Commits 3 días seguidos", "Commits 3 days in a row"), 3, |s| s.best_run),
+    award(
+        "week",
+        ("Semana redonda", "Perfect week"),
+        ("Commits 7 días seguidos", "Commits 7 days in a row"),
+        7,
+        |s| s.best_run,
+    ),
+    award(
+        "month",
+        ("Un mes de oficio", "A month of craft"),
+        ("30 días con commits", "30 days with commits"),
+        30,
+        |s| s.days,
+    ),
+    award("early", ("Madrugador", "Early bird"), ("Un commit antes de las 8", "A commit before 8 am"), 1, |s| s.early),
+    award("owl", ("Búho", "Night owl"), ("Un commit de madrugada", "A commit after midnight"), 1, |s| s.late),
+    award("green", ("En verde", "All green"), ("Que algo salga bien", "Get something right"), 1, |s| s.passed),
+    award("lights", ("Semáforo roto", "Stuck on green"), ("50 veces en verde", "Go green 50 times"), 50, |s| s.passed),
+    award("unstoppable", ("Imparable", "Unstoppable"), ("5 seguidas en verde", "5 greens in a row"), 5, |s| {
+        s.best_streak
+    }),
+    award("untouchable", ("Intocable", "Untouchable"), ("20 seguidas en verde", "20 greens in a row"), 20, |s| {
+        s.best_streak
+    }),
+    award("bug", ("Le pasa a todos", "Happens to us all"), ("Que algo falle", "Make something fail"), 1, |s| s.failed),
+    award("comeback", ("Remontada", "Comeback"), ("Acierta tras un fallo", "Pass after a failure"), 1, |s| s.comebacks),
+    award("lives", ("Siete vidas", "Seven lives"), ("7 fallos arreglados", "Fix 7 failures"), 7, |s| s.comebacks),
+    award("parcel", ("Primer envío", "First delivery"), ("Sube tus commits", "Push your commits"), 1, |s| s.pushes),
+    award("courier", ("Repartidor", "Courier"), ("Sube commits 15 veces", "Push 15 times"), 15, |s| s.pushes),
+    award("mail", ("Ha llegado el correo", "You have mail"), ("Recoge lo nuevo", "Collect what is new"), 1, |s| {
+        s.pulls
+    }),
+    award("brick", ("Primera planta", "First floor"), ("Construye una rama", "Build a branch"), 1, |s| s.branches),
+    award("builder", ("Constructor", "Builder"), ("Construye 5 ramas", "Build 5 branches"), 5, |s| s.branches),
+    award("done", ("Obra terminada", "Work finished"), ("Cierra una planta", "Close a floor"), 1, |s| s.closed),
+    award("cuddles", ("Mimos", "Cuddles"), ("Acaricia al gato 25 veces", "Pet the cat 25 times"), 25, |s| s.pets),
+    award("coffee", ("Cafetero", "Coffee lover"), ("Tómate 10 cafés", "Have 10 coffees"), 10, |s| s.coffees),
 ];
 
 impl Award {
@@ -110,29 +141,65 @@ impl Stats {
         (self.passed, self.comebacks)
     }
 
-    /// Apunta la señal y devuelve los logros recién conseguidos.
-    pub fn record(&mut self, signal: Signal) -> Vec<&'static Award> {
+    /// Hace un cambio y devuelve los logros recién conseguidos.
+    fn change(&mut self, act: impl FnOnce(&mut Self)) -> Vec<&'static Award> {
         let before = self.clone();
-        match signal {
-            Signal::Working => {}
-            Signal::Commit => self.commits += 1,
-            Signal::Failed => {
-                self.failed += 1;
-                self.streak = 0;
-            }
-            Signal::Passed => {
-                self.passed += 1;
-                if self.failed > 0 && self.streak == 0 {
-                    self.comebacks += 1;
-                }
-                self.streak += 1;
-                self.best_streak = self.best_streak.max(self.streak);
-            }
-        }
+        act(self);
         AWARDS.iter().filter(|a| a.earned(self) && !a.earned(&before)).collect()
     }
 
-    fn fields(&mut self) -> [(&'static str, &mut u32); 6] {
+    pub fn record(&mut self, signal: Signal) -> Vec<&'static Award> {
+        self.change(|s| match signal {
+            Signal::Working => {}
+            Signal::Commit => s.commits += 1,
+            Signal::Failed => {
+                s.failed += 1;
+                s.streak = 0;
+            }
+            Signal::Passed => {
+                s.passed += 1;
+                if s.failed > 0 && s.streak == 0 {
+                    s.comebacks += 1;
+                }
+                s.streak += 1;
+                s.best_streak = s.best_streak.max(s.streak);
+            }
+        })
+    }
+
+    pub fn did(&mut self, deed: Deed) -> Vec<&'static Award> {
+        self.change(|s| {
+            *match deed {
+                Deed::Push => &mut s.pushes,
+                Deed::Pull => &mut s.pulls,
+                Deed::Branch => &mut s.branches,
+                Deed::Close => &mut s.closed,
+                Deed::Pet => &mut s.pets,
+                Deed::Coffee => &mut s.coffees,
+            } += 1;
+        })
+    }
+
+    /// Un commit a esa hora de ese día. La hora local la sabe la ventana.
+    pub fn commit_at(&mut self, day: u32, hour: u32) -> Vec<&'static Award> {
+        self.change(|s| {
+            match hour {
+                0..5 => s.late += 1,
+                5..8 => s.early += 1,
+                _ => {}
+            }
+            if day <= s.last_day {
+                return; // ya contado, o el reloj ha ido hacia atrás
+            }
+            s.run = if day - s.last_day == 1 { s.run + 1 } else { 1 };
+            s.days += 1;
+            s.last_day = day;
+            s.best_run = s.best_run.max(s.run);
+        })
+    }
+
+    /// Los seis primeros están desde la primera versión; los demás pueden faltar en un fichero antiguo.
+    fn fields(&mut self) -> [(&'static str, &mut u32); 18] {
         [
             ("commits", &mut self.commits),
             ("aciertos", &mut self.passed),
@@ -140,6 +207,18 @@ impl Stats {
             ("racha", &mut self.streak),
             ("mejor_racha", &mut self.best_streak),
             ("remontadas", &mut self.comebacks),
+            ("subidas", &mut self.pushes),
+            ("recogidas", &mut self.pulls),
+            ("ramas", &mut self.branches),
+            ("cerradas", &mut self.closed),
+            ("caricias", &mut self.pets),
+            ("cafes", &mut self.coffees),
+            ("madrugones", &mut self.early),
+            ("trasnochadas", &mut self.late),
+            ("dias", &mut self.days),
+            ("dias_seguidos", &mut self.run),
+            ("mejor_racha_dias", &mut self.best_run),
+            ("ultimo_dia", &mut self.last_day),
         ]
     }
 
@@ -150,16 +229,17 @@ impl Stats {
             other => other?,
         };
         let mut stats = Self::default();
-        for (name, value) in stats.fields() {
-            *value = text
-                .lines()
-                .find_map(|line| line.strip_prefix(name)?.strip_prefix(' ')?.trim().parse().ok())
-                .ok_or_else(|| {
-                    io::Error::new(
-                        io::ErrorKind::InvalidData,
-                        format!("{} «{name}»", t("falta o está mal", "missing or wrong:")),
-                    )
-                })?;
+        for (i, (name, value)) in stats.fields().into_iter().enumerate() {
+            let line = text.lines().find_map(|line| line.strip_prefix(name)?.strip_prefix(' '));
+            if line.is_none() && i >= 6 {
+                continue;
+            }
+            *value = line.and_then(|n| n.trim().parse().ok()).ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!("{} «{name}»", t("falta o está mal", "missing or wrong:")),
+                )
+            })?;
         }
         Ok(stats)
     }
@@ -214,6 +294,29 @@ mod tests {
     }
 
     #[test]
+    fn days_in_a_row_need_a_commit_every_day() {
+        let mut stats = Stats::default();
+        let mut on = |day, hour| stats.commit_at(day, hour).iter().map(|a| a.id).collect::<Vec<_>>();
+        assert_eq!(on(100, 12), [""; 0]);
+        assert_eq!(on(100, 7), ["early"], "el mismo día no suma otro");
+        assert_eq!(on(101, 3), ["owl"]);
+        assert_eq!(on(103, 12), [""; 0], "un día sin commits rompe la racha");
+        assert_eq!(on(102, 12), [""; 0], "el reloj hacia atrás no cuenta");
+        assert_eq!((on(104, 12), on(105, 12)), (vec![], vec!["habit"]));
+        assert_eq!((stats.days, stats.run, stats.best_run), (5, 3, 3));
+    }
+
+    #[test]
+    fn what_you_do_in_the_window_counts() {
+        let mut stats = Stats::default();
+        assert_eq!(stats.did(Deed::Push)[0].id, "parcel");
+        assert_eq!((0..25).flat_map(|_| stats.did(Deed::Pet)).map(|a| a.id).collect::<Vec<_>>(), ["cuddles"]);
+        assert_eq!(stats.points(), 0, "los puntos solo salen de programar");
+        let ids: std::collections::HashSet<_> = AWARDS.iter().map(|a| a.id).collect();
+        assert_eq!(ids.len(), AWARDS.len(), "nombres sin repetir");
+    }
+
+    #[test]
     fn saves_loads_and_refuses_damaged_files() {
         let path = std::env::temp_dir().join(format!("oficina-viva-logros-{}.txt", std::process::id()));
         assert_eq!(Stats::load(&path).unwrap(), Stats::default(), "sin fichero se empieza de cero");
@@ -222,8 +325,14 @@ mod tests {
         stats.save(&path).unwrap();
         stats.save(&path).unwrap(); // también sobre uno existente
         assert_eq!(Stats::load(&path).unwrap(), stats);
-        fs::write(&path, "commits muchos\n").unwrap();
-        assert!(Stats::load(&path).is_err());
+        let old = "commits 7\naciertos 3\nfallos 1\nracha 2\nmejor_racha 2\nremontadas 1\n";
+        fs::write(&path, old).unwrap(); // de una versión con menos contadores: se conserva lo que hay
+        let loaded = Stats::load(&path).unwrap();
+        assert_eq!((loaded.commits, loaded.comebacks, loaded.pushes), (7, 1, 0));
+        for bad in ["commits muchos\n".to_string(), format!("{old}subidas muchas\n")] {
+            fs::write(&path, bad).unwrap();
+            assert!(Stats::load(&path).is_err());
+        }
         fs::remove_file(&path).unwrap();
     }
 }

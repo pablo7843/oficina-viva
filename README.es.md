@@ -45,7 +45,7 @@ La ventana se puede dejar abierta todo el día:
 - **«Mini y siempre visible»**, en ese mismo menú, la encoge y la fija en la esquina de la pantalla.
 - **Tras diez minutos sin actividad** el personaje se duerme.
 - **La decoración cambia con la fecha:** Navidad, invierno, primavera, verano, otoño y Halloween. El calendario de la pared pasa de una a otra. La luz de la calle sigue la hora del ordenador.
-- **Al acercar el ratón, unas flechas señalan lo que se puede pulsar:** la mesa, la cama, la cafetera, la lámpara, el gato, el calendario y la estantería, que abre los ocho logros. También funciona con el tabulador y Enter.
+- **Al acercar el ratón, unas flechas señalan lo que se puede pulsar:** la mesa, la cama, la cafetera, la lámpara, el gato, el calendario, la pizarra, la estantería de los logros y el propio muñeco, para vestirlo. También funciona con el tabulador y Enter.
 - **Habla español e inglés.** Usa el idioma del sistema; la variable de entorno `OFICINA_LANG=es` u `OFICINA_LANG=en` lo cambia, en la ventana y en la terminal.
 
 | Primavera | Verano | Halloween |
@@ -74,6 +74,7 @@ Al pulsar el nombre de la rama se abre el edificio: cada rama es una planta, tu 
 
 ![Buscar en GitHub, recoger un commit, ir a otra planta y subir sus cajas](docs/edificio.gif)
 
+- Al subir, las cajas caen al camión y se van. Una planta con telarañas lleva tres semanas o más sin commits.
 - Los cambios sin guardar se vienen contigo. Si chocan con la otra rama, no te mueve ni toca nada.
 - La rama principal es la planta baja. Subir a ella siempre pide confirmación y ofrece una rama nueva.
 - «Buscar en GitHub» mira si hay ramas o commits nuevos. No cambia tus archivos ni tus ramas.
@@ -83,9 +84,14 @@ Al pulsar el nombre de la rama se abre el edificio: cada rama es una planta, tu 
 - Cuando todo lo de una rama está ya en la principal, puedes cerrar su planta. Solo se borra la copia de tu ordenador.
 - Si el proyecto es público y tiene pruebas automáticas en GitHub (Actions), «Buscar en GitHub» enciende un semáforo en cada planta: verde, en marcha o fallo.
 
-## La pizarra: tu día, puntos y decoración
+## Tu día, el vestuario y los logros
 
-Pulsa la pizarra para ver los commits que has hecho hoy en cada proyecto, los fallos arreglados y tus puntos: 5 por commit, 3 por arreglar un fallo y 1 cada vez que algo sale bien. Los puntos desbloquean sudaderas, alfombras, un póster, un puf y una máquina recreativa.
+- **Hoy** (la pizarra): los commits que has hecho hoy en cada proyecto, los fallos arreglados y una caja por commit.
+- **Vestuario** (pulsa al muñeco): gorros, gafas, sudaderas, dibujos, bufandas, pantalones y zapatillas. Lo ves puesto al momento, por delante y en el espejo. Lo que aún no tienes te lo puedes probar.
+- **Oficina**: el gato, la alfombra, la pared y muebles como un acuario, un puf o una máquina recreativa, vistos en tu propia habitación.
+- **Logros** (la estantería): 24 medallas, algunas con premio para el muñeco.
+
+Un commit da 5 puntos, arreglar un fallo 3, y cada vez que algo sale bien, 1. Los puntos no se gastan: van desbloqueando cosas.
 
 ## Privacidad
 

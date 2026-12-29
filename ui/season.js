@@ -19,6 +19,9 @@ export function season(date) {
   return d < 321 ? 'winter' : d < 621 ? 'spring' : d < 911 ? 'summer' : 'autumn';
 }
 
+/** La época que se ve: la elegida en el calendario de la pared o, sin elegir, la de la fecha. */
+export const calendar = { theme: undefined, get now() { return this.theme ?? season(new Date()); } };
+
 /** Abeto de `h` píxeles con la base en (cx, by). */
 export function fir(p, cx, by, h, snow) {
   const tiers = 3, step = (h - 4) / tiers; p.r(cx - 1, by - 4, 3, 4, C.b);

@@ -1,12 +1,13 @@
 // La oficina: qué se ve en cada momento. El estado lo decide Rust; el paseo, actor.js.
 import { t } from './lang.js';
 import { C, P, wave, rng } from './kit.js';
-import { alpha, flat, H, Iso, layer, outline, OX, OY, sx, sy, W } from './iso.js';
-import { chairBack, chairSeat, CLOCK, depth, furniture, GLOW, LABELS, lying, openWindow, PILLOW, SCREEN, shell, SIGN, stretched, tucked, WINDOW } from './room.js';
+import { cat, head, legs, torso } from './figure.js';
+import { alpha, flat, H, Iso, layer, outline, OY, sx, sy, W } from './iso.js';
+import { chairBack, chairSeat, CLOCK, depth, furniture, GLOW, LABELS, live, lying, neon, openWindow, PILLOW, SCREEN, shell, SIGN, stretched, tucked, WINDOW } from './room.js';
 import { alive, city, clouds, phase, sky, traffic } from './outside.js';
 import { commit } from './commit.js';
-import { hang, propLive, SEASONS } from './season.js';
-import { extras, hoodie, rug } from './decor.js';
+import { hang, propLive } from './season.js';
+import { dye, extras, outfit, rug } from './decor.js';
 
 export { H, LABELS, traffic, W };
 const R = rng(11), LINES = Array.from({ length: 24 }, () => [Math.floor(R() * 3), 3 + Math.floor(R() * 5), 2 + Math.floor(R() * 4), Math.floor(R() * 4)]);
@@ -28,10 +29,11 @@ const inBed = memo(() => ({ body: inked(stretched()), heads: [lying(true), lying
 const room = memo((_, extras) => { const cv = inked(shell(rug().look, extras)); openWindow(new Iso(cv.getContext('2d'))); return cv; });
 
 /** Cajas de lo que se puede pulsar, para colocar los botones de teclado. */
-export const boxes = () => Object.fromEntries(items(true, true).filter(i => LABELS[i.id]).map(i => [i.id, i.box]));
+export const boxes = () => Object.fromEntries(items(true, 1).filter(i => LABELS[i.id]).map(i => [i.id, i.box]));
 /** Qué hay bajo el puntero, mirando el píxel: `undefined` si no se puede pulsar. */
 export function hit(x, y) {
-  const it = [...items(true, true)].sort((a, b) => b.key - a.key).find(i => i.on(x, y) || (i.id === 'cat' && x >= 148 && x < 166 && y >= 138 && y < 154));
+  if (onYou(x, y)) return 'you'; // el muñeco va antes que lo que tenga detrás
+  const it = [...items(true, 1)].sort((a, b) => b.key - a.key).find(i => i.on(x, y) || (i.id === 'cat' && x >= 148 && x < 166 && y >= 138 && y < 154));
   return it && LABELS[it.id] ? it.id : undefined;
 }
 
@@ -50,38 +52,34 @@ function screen(mood, t, age) {
   return glass;
 }
 
-/** Ojos normales de una cabeza dibujada en (x, y): abiertos o parpadeando. */
-function eyes(p, x, y, t) { for (const e of [5, 9]) if (t % 4 < 0.14) p.r(x + e, y + 7, 2, 1, C.n); else p.r(x + e, y + 6, 2, 2, C.n); }
-
 // El personaje se compone aparte, con los pies en (17, 42), y luego se coloca y se voltea entero.
-const body = flat(34, 46, () => {});
+const body = flat(34, 46, () => {}); body.getContext('2d', { willReadFrequently: true });
+let you = [0, 0, false]; // dónde se pintó la última vez y si va volteado
+const onYou = (x, y) => { const i = you[2] ? you[0] + 16 - x : x - you[0] + 17, j = y - you[1]; return i >= 0 && j >= 0 && i < 34 && j < 46 && body.getContext('2d').getImageData(i, j, 1, 1).data[3] > 0; };
+/** Caja del muñeco, para su botón de teclado. */
+export const youBox = () => [you[0] - 10, you[1] + 12, 20, 32];
+const glow = flat(34, 46, () => {});
 function person({ t, age, mood, season, actor: a }) {
-  const c = body.getContext('2d'), p = new P(c), dye = hoodie().look; c.clearRect(0, 0, 34, 46);
+  const c = body.getContext('2d'), p = new P(c), ink = dye(); c.clearRect(0, 0, 34, 46);
   const [dx, dy] = a.look, react = (mood === 'passed' || mood === 'failed') && !a.moving, back = !react && dx + dy < 0;
   const flip = !react && dx - dy < 0, asleep = mood === 'asleep' && a.is('bed'), chair = a.seated && a.spot === 'desk';
   if (a.seated && a.spot === 'bed') { // tumbado: aquí solo la cabeza; el cuerpo está en room.js
-    c.drawImage(inBed(hoodie().id).heads[asleep || t % 4 < 0.14 ? 0 : 1], 8, 14);
+    c.drawImage(inBed(outfit()).heads[asleep || t % 4 < 0.14 ? 0 : 1], 8, 14);
     if (asleep) { p.r(8, 27, 4, 3, C.k); p.r(9, 27, 3, 2, C.m); } // una mano junto a la cara
     return { asleep, lying: true, flip: false, px: PILLOW[0], py: PILLOW[1] + 18 };
   }
   const typing = chair && (mood === 'working' || mood === 'commit' && age < 0.8), low = chair ? 2 : 0;
   const hop = react && mood === 'passed' ? Math.round(Math.abs(Math.sin(t * 8)) * 5) : 0, shake = react && mood === 'failed' && age < 0.7 ? wave(t * 14) : 0;
   const x = 10 + shake, y = 27 - low - hop, step = a.moving ? wave(t * 9, 4) : 0;
-  if (!chair) p.spr(a.moving ? ['step1', 'stand', 'step2', 'stand'][step] : 'stand', x, 36 - hop, dye);
-  p.spr(back ? 'bodyB' : react ? 'bodyUp' : 'bodyF', x, y, dye);
-  if (typing) { const k = wave(t * 7); p.box(x + 10, y + 2 + k, 5, 4, dye.H); p.box(x - 1, y + 3 - k, 5, 4, dye.H); }
+  if (!chair) legs(p, a.moving ? ['step1', 'stand', 'step2', 'stand'][step] : 'stand', x, 36 - hop, t);
+  torso(p, back ? 'bodyB' : react ? 'bodyUp' : 'bodyF', x, y);
+  if (typing) { const k = wave(t * 7); p.box(x + 10, y + 2 + k, 5, 4, ink.H); p.box(x - 1, y + 3 - k, 5, 4, ink.H); }
   const hx = x, hy = y - 11 + (a.moving ? step % 2 : typing ? wave(t * 3.5) : wave(t * 0.8));
-  p.spr(back ? 'headB' : 'headF', hx, hy, dye);
-  const { hat } = SEASONS[season]; if (hat) p.spr(hat, hx, hy - ({ witch: 6, santa: 4 }[hat] ?? 3));
-  if (!back && !react) eyes(p, hx, hy, t);
-  else if (react) for (const e of [5, 9]) {
-    const ex = hx + e, ey = hy + 6, dots = (list, col) => list.forEach(([i, j]) => p.r(ex + i, ey + j, 1, 1, col));
-    if (mood === 'failed') dots([[-1, 0], [1, 0], [0, 1], [-1, 2], [1, 2]], C.r);
-    else dots([[-1, 1], [0, 0], [1, 1]], C.n);
-  }
+  const feel = react && (col => { for (const e of [5, 9]) { const list = mood === 'failed' ? [[-1, 0], [1, 0], [0, 1], [-1, 2], [1, 2]] : [[-1, 1], [0, 0], [1, 1]]; list.forEach(([i, j]) => p.r(hx + e + i, hy + 6 + j, 1, 1, mood === 'failed' ? C.r : col)); } });
+  head(p, hx, hy, { back, t, season, eyes: feel });
   const cheer = chair && mood === 'commit' && age > 1.5 && age < 3; // puños arriba cuando el nodo engancha
-  if (cheer || react && mood === 'passed') for (const s of [-1, 11]) { p.box(x + s, y - 6, 4, 11, dye.H); p.r(x + s + 1, y - 8, 2, 3, C.m); if (cheer) { p.box(x + s * 1.2 - 1, y - 14, 5, 6, C.m); } }
-  if (react && mood === 'failed') { p.box(x + 10, y - 3, 4, 8, dye.H); p.r(x + 9, y - 4, 3, 3, C.m); p.box(x, y + 1, 4, 8, dye.H); p.r(x + 1, y + 7, 2, 2, C.m); }
+  if (cheer || react && mood === 'passed') for (const s of [-1, 11]) { p.box(x + s, y - 6, 4, 11, ink.H); p.r(x + s + 1, y - 8, 2, 3, C.m); if (cheer) { p.box(x + s * 1.2 - 1, y - 14, 5, 6, C.m); } }
+  if (react && mood === 'failed') { p.box(x + 10, y - 3, 4, 8, ink.H); p.r(x + 9, y - 4, 3, 3, C.m); p.box(x, y + 1, 4, 8, ink.H); p.r(x + 1, y + 7, 2, 2, C.m); }
   if (a.mug && !back && !react) { const sip = !a.moving && t % 6 > 4.8 ? 6 : 0; p.box(x + 10, y + 4 - sip, 5, 5, C.w); p.r(x + 15, y + 5 - sip, 1, 2, C.k); }
   const climb = a.dock === 'bed' && a.x < 23 ? 9 : 0; // al subirse a la cama va por encima, no por el suelo
   return { flip, asleep, px: Math.round(sx(a.x, a.y)), py: Math.round(OY + (a.x + a.y) / 2) - climb };
@@ -89,6 +87,10 @@ function person({ t, age, mood, season, actor: a }) {
 
 /** Texto en un globo, sin salirse de la escena. */
 function tag(p, txt, x, y, ink, line) { const w = txt.length * 4 + 7; x = Math.max(1, Math.min(W - w - 1, Math.round(x - w / 2))); y = Math.max(1, Math.round(y)); p.box(x, y, w, 11, '#07120c'); p.r(x + 1, y + 9, w - 2, 1, line); p.t(txt, x + 4, y + 3, ink); }
+
+/** Flecha de «esto se pulsa». */
+function arrow(p, x, b) { p.r(x - 4, b - 1, 9, 3, C.k); p.r(x - 3, b + 1, 7, 2, C.k); p.r(x - 2, b + 2, 5, 2, C.k); p.r(x - 1, b + 3, 3, 2, C.k); p.r(x - 3, b, 7, 1, C.y); p.r(x - 2, b + 1, 5, 1, C.y); p.r(x - 1, b + 2, 3, 1, C.y); p.r(x, b + 3, 1, 1, C.y); }
+export const YOU = t('Vestir', 'Dress up');
 
 /** La habitación sin muebles: se pinta una vez por cada combinación de luz, hora y estado. */
 const backdrop = memo((lit, ph, mood, carpet, extras) => layer(p => {
@@ -111,26 +113,29 @@ export function draw(ctx, s) {
   ctx.drawImage(backdrop(lit, ph, mood, rug().id, extras()), 0, 0);
   p.sign(`${String(now.getHours()).padStart(2, '0')}${wave(t) ? ':' : ' '}${String(now.getMinutes()).padStart(2, '0')}`, CLOCK.x, CLOCK.z, CLOCK.w, CLOCK.h, C.A);
 
-  hang(p, season, t);
-  const who = person(s), all = items(lit, !!trophies, season, extras());
+  hang(p, season, t); if (extras().includes('neon')) neon(p, t, lit);
+  const who = person(s); you = [who.px, who.py - 41, who.flip]; const all = items(lit, Math.min(3, trophies && 1 + Math.floor(trophies / 8)), season, extras());
   const scene = all.map(it => [it.key, () => {
     dim(true); ctx.drawImage(it.cv, 0, 0); dim(false);
     if (it.id === 'prop') propLive(p, season, t);
     if (it.id === hot) ctx.drawImage(it.halo, 0, 0);
     if (it.id === 'desk' && mood !== 'asleep') p.pasteX(screen(mood, t, age), SCREEN.x, SCREEN.y, SCREEN.z);
+    live(p, it.id, t, mood);
     if (it.id === 'board') for (let i = 0; i < Math.min(s.commits, 5); i++) p.left(96, 46, 22 - i * 2, [9, 6, 11, 7, 10][i], 1, [C.C, C.R, C.G][i % 3]); // una raya por commit de hoy
     if (it.id === 'coffee' && actor.is('coffee')) for (let i = 0; i < 3; i++) p.r(sx(11, 76) + wave(t * 2 + i), sy(11, 76, 31) - (t * 6 + i * 4) % 11, 1, 2, C.w);
     if (it.id === 'cat') {
       const cx = sx(97, 75), cy = sy(97, 75, 3), up = petted < 4 || (mood !== 'idle' && mood !== 'asleep') || actor.is('cat');
-      if (up) p.spr(wave(t * 1.5) ? 'catsit' : 'catsit2', cx - 4, cy - 7); else { p.spr('catsleep', cx - 6, cy - 4); const z = t % 4; if (z < 2) p.t('Z', cx + 7 + z, cy - 9 - z * 4, C.w); }
+      if (up) cat(p, cx - 6, cy + 3, wave(t * 1.5) ? 'sit' : 'sit2'); else { cat(p, cx - 7, cy + 4, 'sleep'); const z = t % 4; if (z < 2) p.t('Z', cx + 7 + z, cy - 9 - z * 4, C.w); }
       if (petted < 2) for (let i = 0; i < 3; i++) if (petted > i * 0.25) p.spr('heart', cx - 8 + i * 7 + wave(petted * 4 + i), cy - 15 - petted * 6 - (i % 2) * 4);
     }
   }]);
   scene.push([depth(59, 24) - 1, () => { dim(true); ctx.drawImage(chairs[0], 0, 0); dim(false); }], [depth(59, 24) + 1, () => { dim(true); ctx.drawImage(chairs[1], 0, 0); dim(false); }]);
   scene.push([depth(actor.x, actor.y), () => {
-    if (who.lying) { dim(true); ctx.drawImage(who.asleep ? tucked[wave(t * 0.6)] : inBed(hoodie().id).body, 0, 0); dim(false); }
+    if (who.lying) { dim(true); ctx.drawImage(who.asleep ? tucked[wave(t * 0.6)] : inBed(outfit()).body, 0, 0); dim(false); }
     if (!actor.seated && actor.dock !== 'bed') { p.r(who.px - 6, who.py - 1, 12, 3, 'rgba(5, 10, 7, 0.35)'); p.r(who.px - 4, who.py - 2, 8, 5, 'rgba(5, 10, 7, 0.35)'); }
-    ctx.save(); ctx.translate(who.px, who.py - 41); if (who.flip) ctx.scale(-1, 1); ctx.drawImage(body, -17, 0); ctx.restore();
+    ctx.save(); ctx.translate(who.px, who.py - 41); if (who.flip) ctx.scale(-1, 1);
+    if (hot === 'you') { const g = glow.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(body, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = C.y; g.fillRect(0, 0, 34, 46); for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.drawImage(glow, i - 17, j); }
+    ctx.drawImage(body, -17, 0); ctx.restore();
   }]);
   scene.sort((a, b) => a[0] - b[0]).forEach(([, paint]) => paint());
 
@@ -141,8 +146,10 @@ export function draw(ctx, s) {
   for (const it of all) if (LABELS[it.id]) {
     const x = Math.round(it.box[0] + it.box[2] / 2), y = it.box[1];
     if (it.id === hot) tag(p, LABELS[it.id], x, y - 14, C.w, C.y);
-    else if (hints) { const b = y - 7 - wave(t * 2.5 + x); p.r(x - 4, b - 1, 9, 3, C.k); p.r(x - 3, b + 1, 7, 2, C.k); p.r(x - 2, b + 2, 5, 2, C.k); p.r(x - 1, b + 3, 3, 2, C.k); p.r(x - 3, b, 7, 1, C.y); p.r(x - 2, b + 1, 5, 1, C.y); p.r(x - 1, b + 2, 3, 1, C.y); p.r(x, b + 3, 1, 1, C.y); }
+    else if (hints) arrow(p, x, y - 7 - wave(t * 2.5 + x));
   }
+  const hx = who.px, hy = who.py - (who.lying ? 26 : 44);
+  if (hot === 'you') tag(p, YOU, hx, hy - 12, C.w, C.y); else if (hints && !say) arrow(p, hx, hy - 5 - wave(t * 2.5));
   if (made) commit(p, made);
   if (say) tag(p, say, who.px, who.py - 42, C.w, C.n);
 }
@@ -151,17 +158,4 @@ export function draw(ctx, s) {
 export function banner(ctx, name, age, title = t('LOGRO', 'ACHIEVEMENT')) {
   const p = new P(ctx), x = 3 + Math.min(0, Math.round(age * 400) - 100);
   p.box(x, 3, Math.max(name.length, title.length) * 4 + 25, 20, '#07120c', C.a, C.a); p.spr('trophy', x + 5, 8); p.t(title, x + 20, 6, C.A); p.t(name, x + 20, 14, C.y);
-}
-
-/** Lista de logros: [nombre, cómo, llevas, meta]. */
-export function panel(ctx, awards) {
-  const p = new P(ctx);
-  p.r(0, 0, W, H, 'rgba(5, 10, 7, 0.75)'); ctx.save(); ctx.translate((W - 240) / 2, (H - 150) / 2); p.box(10, 10, 220, 130, '#07120c', C.H, C.H);
-  p.spr('trophy', 18, 16); p.t(`${t('LOGROS', 'ACHIEVEMENTS')} ${awards.filter(a => a[2] === a[3]).length}/${awards.length}`, 34, 19, C.y);
-  awards.forEach(([name, how, done, goal], i) => {
-    const y = 34 + i * 13, ok = done === goal, count = `${done}/${goal}`;
-    p.box(18, y - 2, 9, 9, ok ? C.a : '#0d1f15', ok ? C.y : C.h); if (ok) { p.r(20, y + 2, 1, 2, C.k); p.r(21, y + 3, 1, 2, C.k); p.r(22, y + 2, 1, 2, C.k); p.r(23, y + 1, 1, 2, C.k); p.r(24, y, 1, 2, C.k); }
-    p.t(name, 32, y, ok ? C.w : C.S); p.t(how, 108, y, ok ? C.s : C.S); p.t(count, 223 - count.length * 4, y, ok ? C.y : C.S);
-  });
-  ctx.restore();
 }
