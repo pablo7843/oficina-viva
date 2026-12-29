@@ -1,0 +1,17 @@
+/* Solo de la demo: la barra de abajo y el hueco que le dejan la oficina y los paneles. */
+:root { --bar: 84px; }
+body { height: calc(100% - var(--bar)); }
+#git#git, #branches#branches, #board#board { height: calc(100% - var(--bar) - 16px); margin-top: 8px; margin-bottom: auto; }
+#demo#demo { position: fixed; inset: auto 0 0; z-index: 1; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 16px; border-top: 3px solid #ffe66d; background: #07120c; color: #f4fff2; color-scheme: dark; font: 14px/1.4 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace; }
+#demo#demo .guide { flex: 1 1 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#demo#demo p { flex: 1; max-width: none; margin: 0; font-size: 15px; } #demo#demo p b { padding: 1px 6px; background: #ffe66d; color: #050a07; }
+#demo#demo .actions, #demo#demo .links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } #demo#demo .links { margin-left: auto; font-size: 13px; } #demo#demo .links span { color: #9fb5a5; }
+#demo#demo button { font: inherit; font-size: 13px; color: #f4fff2; background: #1b4432; border: 2px solid #2f6b4d; border-radius: 0; padding: 4px 10px; cursor: pointer; } #demo#demo button:hover { border-color: #ffe66d; }
+#demo#demo [hidden] { display: none; }
+#demo#demo a { color: #66ccff; padding: 4px 0; } #demo#demo .get { padding: 5px 12px; background: #2bff6a; color: #050a07; font-weight: bold; text-decoration: none; } #demo#demo .get:hover { background: #ffe66d; }
+#demo#demo :focus-visible { outline: 2px solid #ffe66d; outline-offset: 2px; }
+@media (max-width: 640px) {
+  #git#git, #branches#branches, #board#board { height: calc(100% - var(--bar)); margin-top: 0; }
+  #demo#demo { gap: 6px; padding: 8px; } #demo#demo p { font-size: 13px; } #demo#demo button { font-size: 12px; padding: 5px 7px; }
+  #demo#demo .actions { gap: 6px; } #demo#demo .links { width: 100%; margin: 0; justify-content: space-between; font-size: 12px; } #demo#demo .links span { display: none; }
+}

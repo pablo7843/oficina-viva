@@ -14,6 +14,8 @@ An isometric pixel art office in a desktop window, with a character that walks a
 |---|---|---|
 | ![It celebrates with confetti](docs/en-verde.png) | ![It puts a hand to its head](docs/fallo.png) | ![The new commit hooks onto the branch, with its hash and message](docs/commit.png) |
 
+**[Play the demo in your browser](https://pablo7843.github.io/oficina-viva/)**: a made-up project, nothing to install.
+
 ## Install it
 
 **On Windows:** download `oficina-viva-setup.exe` from the [latest release](https://github.com/pablo7843/oficina-viva/releases/latest) and open it. It installs for your user only, with no administrator rights. The installer is not signed, so Windows may warn you: click “More info” and “Run anyway”. For the changes and the branches you need [Git](https://git-scm.com).
@@ -102,5 +104,6 @@ Everything stays on your computer except the commits you push yourself with the 
 - `src/main.rs`: the window and the system tray. One thread owns the state and receives the signals through a channel.
 - `src/bin/oficina.rs`: the terminal command.
 - `ui/`: the drawing on a 2D canvas, with no libraries and no build step. `iso.js` is the projection, `room.js` the furniture, `outside.js` the street, `season.js` the seasons, `commit.js` the commit animation, `actor.js` the character's walks, and `office.js` puts it all together. `git.js`, `diff.js` and `secrets.js` are the changes panel, in HTML.
+- `web/`: the demo. It uses the same `ui/` with a pretend Git in memory (`git.js`). `node web/build.mjs` leaves it in `_site/`.
 
 `cargo test` runs the Rust tests and `node tests/<name>.check.mjs` those of the window. GitHub runs them all on every push, and a `v*` tag builds the installer and publishes the release.

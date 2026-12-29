@@ -14,6 +14,8 @@ Una oficina isométrica en pixel art, en una ventana de escritorio, con un perso
 |---|---|---|
 | ![Celebra con confeti](docs/en-verde.png) | ![Se lleva la mano a la cabeza](docs/fallo.png) | ![El commit nuevo se engancha a la rama, con su hash y su mensaje](docs/commit.png) |
 
+**[Juega con la demo en el navegador](https://pablo7843.github.io/oficina-viva/)**: un proyecto inventado, sin instalar nada.
+
 ## Instalarla
 
 **En Windows:** descarga `oficina-viva-setup.exe` de la [última versión](https://github.com/pablo7843/oficina-viva/releases/latest) y ábrelo. Se instala solo para tu usuario, sin permisos de administrador. El instalador no está firmado, así que Windows puede avisar: pulsa «Más información» y «Ejecutar de todas formas». Para los cambios y las ramas hace falta tener [Git](https://git-scm.com).
@@ -100,5 +102,6 @@ Todo se queda en tu equipo salvo los commits que subas tú con el botón. La app
 - `src/main.rs`: la ventana y la bandeja del sistema. Un hilo es dueño del estado y recibe las señales por un canal.
 - `src/bin/oficina.rs`: el comando de terminal.
 - `ui/`: el dibujo en canvas 2D, sin librerías ni paso de compilación. `iso.js` es la proyección, `room.js` los muebles, `outside.js` la calle, `season.js` las épocas del año, `commit.js` la animación del commit, `actor.js` los paseos del personaje y `office.js` lo junta todo. `git.js`, `diff.js` y `secrets.js` son el panel de cambios, en HTML.
+- `web/`: la demo. Usa la misma `ui/` con un Git de mentira en memoria (`git.js`). `node web/build.mjs` la deja en `_site/`.
 
 `cargo test` pasa los tests de Rust y `node tests/<nombre>.check.mjs`, los de la ventana. GitHub los pasa todos en cada subida, y con una etiqueta `v*` construye el instalador y publica la versión.

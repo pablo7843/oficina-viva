@@ -70,7 +70,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && open) toggle(false)
 
 // Escala siempre entera en píxeles físicos, para que ningún píxel salga deformado.
 function fit() {
-  const k = Math.max(1, Math.floor(Math.min(innerWidth / W, innerHeight / H) * devicePixelRatio)) / devicePixelRatio;
+  const k = Math.max(1, Math.floor(Math.min(document.body.clientWidth / W, document.body.clientHeight / H) * devicePixelRatio)) / devicePixelRatio;
   canvas.style.width = `${W * k}px`; canvas.style.height = `${H * k}px`;
 }
 addEventListener('resize', fit); fit();

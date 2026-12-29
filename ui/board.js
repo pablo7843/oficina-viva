@@ -4,7 +4,7 @@ import { DECOR, has, next, sinceMorning, unlocked, wear } from './decor.js';
 
 const { invoke } = window.__TAURI__.core;
 const $ = s => document.querySelector(s), dialog = $('#board');
-const DAY = 'oficina-dia';
+const DAY = 'oficina-dia', TIMES = globalThis.OFICINA_POINTS ?? 1; // la demo web reparte más puntos
 let points, today = [0, 0], projects = [], failed = '';
 /** Commits de hoy, para las rayas de la pizarra. */
 export const commitsToday = () => projects.reduce((n, [, r]) => n + (r.Ok?.length ?? 0), 0);
@@ -40,7 +40,7 @@ function draw() {
   $('#points').replaceChildren(
     p(some(points, t('punto', 'point'), t('puntos', 'points')), 'facts'),
     ...(to ? [el('progress', { max: to.points, value: points, ariaLabel: to.name }), p(t(`Te ${to.points - points === 1 ? 'falta 1' : `faltan ${to.points - points}`} para: ${to.name}.`, `${to.points - points} to go for: ${to.name}.`))] : [p(t('Lo tienes todo.', 'You have everything.'))]),
-    p(t('5 por commit, 3 por arreglar un fallo y 1 cada vez que algo sale bien.', '5 per commit, 3 for fixing a failure and 1 each time something goes well.'), 'soft'));
+    p(t(`${5 * TIMES} por commit, ${3 * TIMES} por arreglar un fallo y ${TIMES} cada vez que algo sale bien.`, `${5 * TIMES} per commit, ${3 * TIMES} for fixing a failure and ${TIMES} each time something goes well.`), 'soft'));
   $('#decor').replaceChildren(...DECOR.map(d => {
     const locked = d.points > points, worn = !locked && has(d.id), b = el('button', { type: 'button', disabled: locked, ariaPressed: String(worn) }, el('b', { textContent: d.name }), el('span', { textContent: locked ? t(`${d.points} puntos`, `${d.points} points`) : worn ? t('Puesto', 'In use') : t('Poner', 'Use') }));
     b.dataset.decor = d.id; b.addEventListener('click', () => { wear(d.id); draw(); }); return b;
