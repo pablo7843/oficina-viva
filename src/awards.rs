@@ -100,6 +100,16 @@ impl Award {
 }
 
 impl Stats {
+    /// Tampoco se guardan: 5 por commit, 3 por arreglar un fallo y 1 por acierto. Se gastan en nada: solo desbloquean.
+    pub fn points(&self) -> u32 {
+        self.commits * 5 + self.comebacks * 3 + self.passed
+    }
+
+    /// Aciertos y fallos arreglados.
+    pub fn totals(&self) -> (u32, u32) {
+        (self.passed, self.comebacks)
+    }
+
     /// Apunta la señal y devuelve los logros recién conseguidos.
     pub fn record(&mut self, signal: Signal) -> Vec<&'static Award> {
         let before = self.clone();
@@ -186,6 +196,13 @@ mod tests {
         let mut stats = Stats::default();
         assert_eq!(earn(&mut stats, &[Passed, Passed]), ["En verde"]);
         assert_eq!(earn(&mut stats, &[Failed, Working, Passed]), ["Le pasa a todos", "Remontada"]);
+    }
+
+    #[test]
+    fn points_come_from_what_you_do() {
+        let mut stats = Stats::default();
+        earn(&mut stats, &[Working, Commit, Commit, Failed, Passed, Passed]);
+        assert_eq!((stats.points(), stats.totals()), (15, (2, 1)));
     }
 
     #[test]

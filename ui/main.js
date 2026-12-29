@@ -4,6 +4,7 @@ import { banner, boxes, draw, hit, LABELS, panel, traffic, W, H } from './office
 import { season, SEASONS } from './season.js';
 import { LASTS } from './commit.js';
 import { openGit, setAwake } from './git.js';
+import { commitsToday, count, look, openBoard } from './board.js';
 
 const { invoke } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
@@ -22,6 +23,11 @@ listen('mood', e => { mood = e.payload; since = performance.now(); if (!open) st
 // Un segundo commit seguido no cambia el estado, pero sí vuelve a empezar la animación.
 listen('commit', e => { const [hash, message] = e.payload; made = { hash, message, at: since = performance.now() }; });
 listen('award', e => { news.push([e.payload, 0]); $('#news').textContent = `${t('Logro nuevo', 'New achievement')}: ${e.payload}`; refresh(); });
+/** Mira si con lo último se ha desbloqueado algo. */
+const tally = async () => { for (const name of await count()) { news.push([name, 0, t('DESBLOQUEADO', 'UNLOCKED')]); $('#news').textContent = `${t('Desbloqueado', 'Unlocked')}: ${name}`; } };
+listen('mood', tally); listen('commit', look); listen('visible', look);
+setInterval(tally, 60_000); // para que el día empiece a medianoche aunque no pase nada
+tally(); look();
 listen('visible', e => { visible = e.payload; setAwake(visible); });
 refresh();
 
@@ -40,7 +46,7 @@ const say = txt => { said = [txt, performance.now()]; };
 const send = spot => { if (mood === 'idle') actor.visit(spot); else say(mood === 'asleep' ? 'Zzz' : t('Luego', 'Later')); };
 const ACT = {
   desk: () => { invoke('poke'); near = false; hot = undefined; openGit(); }, bed: () => send('bed'), coffee: () => send('coffee'),
-  lamp: () => { lampOn = !lampOn; }, cat: () => { pettedAt = performance.now(); }, books: () => toggle(true),
+  lamp: () => { lampOn = !lampOn; }, cat: () => { pettedAt = performance.now(); }, board: () => { near = false; hot = undefined; if (mood === 'idle') actor.visit('board'); openBoard(); }, books: () => toggle(true),
   calendar: () => { const all = Object.keys(SEASONS); theme = all[(all.indexOf(theme ?? season(new Date())) + 1) % all.length]; say(SEASONS[theme].name); status.textContent = SEASONS[theme].name; },
 };
 const act = id => (open ? toggle(false) : ACT[id]?.());
@@ -76,14 +82,14 @@ function frame(ms) {
   last = ms;
   const madeAge = made && Math.max(0, ms - made.at) / 1000;
   draw(ctx, {
-    t, age: still ? 1 : Math.max(0, ms - since) / 1000, mood, now: new Date(), season: theme ?? season(new Date()), actor, hot, lampOn, trophies,
+    t, age: still ? 1 : Math.max(0, ms - since) / 1000, mood, commits: commitsToday(), now: new Date(), season: theme ?? season(new Date()), actor, hot, lampOn, trophies,
     hints: near && !open || ms < 8000, petted: (ms - pettedAt) / 1000, say: ms - said[1] < 1500 && said[0], made: madeAge < LASTS && !open && { ...made, age: still ? 3 : madeAge },
   });
   if (open) panel(ctx, awards);
   else if (news.length) {
     news[0][1] ||= ms;
     const age = (ms - news[0][1]) / 1000;
-    if (age > 5) news.shift(); else banner(ctx, news[0][0], still ? 1 : age);
+    if (age > 5) news.shift(); else banner(ctx, news[0][0], still ? 1 : age, news[0][2]);
   }
 }
 

@@ -6,6 +6,7 @@ import { chairBack, chairSeat, CLOCK, depth, furniture, GLOW, LABELS, lying, ope
 import { alive, city, clouds, phase, sky, traffic } from './outside.js';
 import { commit } from './commit.js';
 import { hang, propLive, SEASONS } from './season.js';
+import { extras, hoodie, rug } from './decor.js';
 
 export { H, LABELS, traffic, W };
 const R = rng(11), LINES = Array.from({ length: 24 }, () => [Math.floor(R() * 3), 3 + Math.floor(R() * 5), 2 + Math.floor(R() * 4), Math.floor(R() * 4)]);
@@ -15,15 +16,16 @@ const SIGNS = { asleep: ['ZZZ', C.H], idle: [t('DESCANSO', 'RESTING'), C.n], wor
 
 /** Guarda lo último que se calculó mientras no cambie la clave. */
 const memo = fn => { const seen = new Map(); return (...k) => { const key = k.join(); if (!seen.has(key)) { if (seen.size > 20) seen.clear(); seen.set(key, fn(...k)); } return seen.get(key); }; };
-const items = memo((lampOn, trophies, season = 'spring') => furniture(lampOn, trophies, season).map(it => {
+const items = memo((lampOn, trophies, season = 'spring', extras) => furniture(lampOn, trophies, season, extras).map(it => {
   const on = alpha(it.cv); let top = H, x0 = W, x1 = 0, bottom = 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (on(x, y)) { top = Math.min(top, y); bottom = y; x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
   const line = outline(it.cv), full = layer(p => { p.c.drawImage(line, 0, 0); p.c.drawImage(it.cv, 0, 0); });
   return { ...it, on, cv: full, halo: LABELS[it.id] && outline(full, C.y), box: [x0, top, x1 - x0 + 1, bottom - top + 1] };
 }));
 const inked = cv => { const line = outline(cv); return layer(p => { p.c.drawImage(line, 0, 0); p.c.drawImage(cv, 0, 0); }); };
-const chairs = [chairSeat, chairBack].map(inked), onBed = inked(stretched), room = inked(shell), heads = [lying(true), lying(false)];
-openWindow(new Iso(room.getContext('2d')));
+const chairs = [chairSeat, chairBack].map(inked);
+const inBed = memo(() => ({ body: inked(stretched()), heads: [lying(true), lying(false)] })); // la clave es la sudadera puesta
+const room = memo((_, extras) => { const cv = inked(shell(rug().look, extras)); openWindow(new Iso(cv.getContext('2d'))); return cv; });
 
 /** Cajas de lo que se puede pulsar, para colocar los botones de teclado. */
 export const boxes = () => Object.fromEntries(items(true, true).filter(i => LABELS[i.id]).map(i => [i.id, i.box]));
@@ -54,22 +56,22 @@ function eyes(p, x, y, t) { for (const e of [5, 9]) if (t % 4 < 0.14) p.r(x + e,
 // El personaje se compone aparte, con los pies en (17, 42), y luego se coloca y se voltea entero.
 const body = flat(34, 46, () => {});
 function person({ t, age, mood, season, actor: a }) {
-  const c = body.getContext('2d'), p = new P(c); c.clearRect(0, 0, 34, 46);
+  const c = body.getContext('2d'), p = new P(c), dye = hoodie().look; c.clearRect(0, 0, 34, 46);
   const [dx, dy] = a.look, react = (mood === 'passed' || mood === 'failed') && !a.moving, back = !react && dx + dy < 0;
   const flip = !react && dx - dy < 0, asleep = mood === 'asleep' && a.is('bed'), chair = a.seated && a.spot === 'desk';
   if (a.seated && a.spot === 'bed') { // tumbado: aquí solo la cabeza; el cuerpo está en room.js
-    c.drawImage(heads[asleep || t % 4 < 0.14 ? 0 : 1], 8, 14);
+    c.drawImage(inBed(hoodie().id).heads[asleep || t % 4 < 0.14 ? 0 : 1], 8, 14);
     if (asleep) { p.r(8, 27, 4, 3, C.k); p.r(9, 27, 3, 2, C.m); } // una mano junto a la cara
     return { asleep, lying: true, flip: false, px: PILLOW[0], py: PILLOW[1] + 18 };
   }
   const typing = chair && (mood === 'working' || mood === 'commit' && age < 0.8), low = chair ? 2 : 0;
   const hop = react && mood === 'passed' ? Math.round(Math.abs(Math.sin(t * 8)) * 5) : 0, shake = react && mood === 'failed' && age < 0.7 ? wave(t * 14) : 0;
   const x = 10 + shake, y = 27 - low - hop, step = a.moving ? wave(t * 9, 4) : 0;
-  if (!chair) p.spr(a.moving ? ['step1', 'stand', 'step2', 'stand'][step] : 'stand', x, 36 - hop);
-  p.spr(back ? 'bodyB' : react ? 'bodyUp' : 'bodyF', x, y);
-  if (typing) { const k = wave(t * 7); p.box(x + 10, y + 2 + k, 5, 4, C.H); p.box(x - 1, y + 3 - k, 5, 4, C.H); }
+  if (!chair) p.spr(a.moving ? ['step1', 'stand', 'step2', 'stand'][step] : 'stand', x, 36 - hop, dye);
+  p.spr(back ? 'bodyB' : react ? 'bodyUp' : 'bodyF', x, y, dye);
+  if (typing) { const k = wave(t * 7); p.box(x + 10, y + 2 + k, 5, 4, dye.H); p.box(x - 1, y + 3 - k, 5, 4, dye.H); }
   const hx = x, hy = y - 11 + (a.moving ? step % 2 : typing ? wave(t * 3.5) : wave(t * 0.8));
-  p.spr(back ? 'headB' : 'headF', hx, hy);
+  p.spr(back ? 'headB' : 'headF', hx, hy, dye);
   const { hat } = SEASONS[season]; if (hat) p.spr(hat, hx, hy - ({ witch: 6, santa: 4 }[hat] ?? 3));
   if (!back && !react) eyes(p, hx, hy, t);
   else if (react) for (const e of [5, 9]) {
@@ -78,8 +80,8 @@ function person({ t, age, mood, season, actor: a }) {
     else dots([[-1, 1], [0, 0], [1, 1]], C.n);
   }
   const cheer = chair && mood === 'commit' && age > 1.5 && age < 3; // puños arriba cuando el nodo engancha
-  if (cheer || react && mood === 'passed') for (const s of [-1, 11]) { p.box(x + s, y - 6, 4, 11, C.H); p.r(x + s + 1, y - 8, 2, 3, C.m); if (cheer) { p.box(x + s * 1.2 - 1, y - 14, 5, 6, C.m); } }
-  if (react && mood === 'failed') { p.box(x + 10, y - 3, 4, 8, C.H); p.r(x + 9, y - 4, 3, 3, C.m); p.box(x, y + 1, 4, 8, C.H); p.r(x + 1, y + 7, 2, 2, C.m); }
+  if (cheer || react && mood === 'passed') for (const s of [-1, 11]) { p.box(x + s, y - 6, 4, 11, dye.H); p.r(x + s + 1, y - 8, 2, 3, C.m); if (cheer) { p.box(x + s * 1.2 - 1, y - 14, 5, 6, C.m); } }
+  if (react && mood === 'failed') { p.box(x + 10, y - 3, 4, 8, dye.H); p.r(x + 9, y - 4, 3, 3, C.m); p.box(x, y + 1, 4, 8, dye.H); p.r(x + 1, y + 7, 2, 2, C.m); }
   if (a.mug && !back && !react) { const sip = !a.moving && t % 6 > 4.8 ? 6 : 0; p.box(x + 10, y + 4 - sip, 5, 5, C.w); p.r(x + 15, y + 5 - sip, 1, 2, C.k); }
   const climb = a.dock === 'bed' && a.x < 23 ? 9 : 0; // al subirse a la cama va por encima, no por el suelo
   return { flip, asleep, px: Math.round(sx(a.x, a.y)), py: Math.round(OY + (a.x + a.y) / 2) - climb };
@@ -89,9 +91,9 @@ function person({ t, age, mood, season, actor: a }) {
 function tag(p, txt, x, y, ink, line) { const w = txt.length * 4 + 7; x = Math.max(1, Math.min(W - w - 1, Math.round(x - w / 2))); y = Math.max(1, Math.round(y)); p.box(x, y, w, 11, '#07120c'); p.r(x + 1, y + 9, w - 2, 1, line); p.t(txt, x + 4, y + 3, ink); }
 
 /** La habitación sin muebles: se pinta una vez por cada combinación de luz, hora y estado. */
-const backdrop = memo((lit, ph, mood) => layer(p => {
+const backdrop = memo((lit, ph, mood, carpet, extras) => layer(p => {
   if (!lit) p.c.filter = DIM;
-  p.c.drawImage(room, 0, 0); p.c.filter = 'none';
+  p.c.drawImage(room(carpet, extras), 0, 0); p.c.filter = 'none';
   p.top(24, WINDOW.y + 6, 0, 30, WINDOW.w, GLOW[ph]);
   if (lit) for (const m of [0, 5]) p.top(4 + m, 50 + m, 0, 34 - m * 2, 28 - m * 2, 'rgba(255, 220, 130, 0.13)');
   p.sign(SIGNS[mood][0], SIGN.x, SIGN.z, SIGN.w, SIGN.h, SIGNS[mood][1]);
@@ -106,16 +108,17 @@ export function draw(ctx, s) {
   const lit = lampOn && mood !== 'asleep', dim = on => { ctx.filter = on && !lit ? DIM : 'none'; };
   ctx.drawImage(sky(ph), 0, 0); clouds(p, t, ph);
   ctx.drawImage(city(ph, season), 0, 0); alive(p, t, ph, season);
-  ctx.drawImage(backdrop(lit, ph, mood), 0, 0);
+  ctx.drawImage(backdrop(lit, ph, mood, rug().id, extras()), 0, 0);
   p.sign(`${String(now.getHours()).padStart(2, '0')}${wave(t) ? ':' : ' '}${String(now.getMinutes()).padStart(2, '0')}`, CLOCK.x, CLOCK.z, CLOCK.w, CLOCK.h, C.A);
 
   hang(p, season, t);
-  const who = person(s), all = items(lit, !!trophies, season);
+  const who = person(s), all = items(lit, !!trophies, season, extras());
   const scene = all.map(it => [it.key, () => {
     dim(true); ctx.drawImage(it.cv, 0, 0); dim(false);
     if (it.id === 'prop') propLive(p, season, t);
     if (it.id === hot) ctx.drawImage(it.halo, 0, 0);
     if (it.id === 'desk' && mood !== 'asleep') p.pasteX(screen(mood, t, age), SCREEN.x, SCREEN.y, SCREEN.z);
+    if (it.id === 'board') for (let i = 0; i < Math.min(s.commits, 5); i++) p.left(96, 46, 22 - i * 2, [9, 6, 11, 7, 10][i], 1, [C.C, C.R, C.G][i % 3]); // una raya por commit de hoy
     if (it.id === 'coffee' && actor.is('coffee')) for (let i = 0; i < 3; i++) p.r(sx(11, 76) + wave(t * 2 + i), sy(11, 76, 31) - (t * 6 + i * 4) % 11, 1, 2, C.w);
     if (it.id === 'cat') {
       const cx = sx(97, 75), cy = sy(97, 75, 3), up = petted < 4 || (mood !== 'idle' && mood !== 'asleep') || actor.is('cat');
@@ -125,7 +128,7 @@ export function draw(ctx, s) {
   }]);
   scene.push([depth(59, 24) - 1, () => { dim(true); ctx.drawImage(chairs[0], 0, 0); dim(false); }], [depth(59, 24) + 1, () => { dim(true); ctx.drawImage(chairs[1], 0, 0); dim(false); }]);
   scene.push([depth(actor.x, actor.y), () => {
-    if (who.lying) { dim(true); ctx.drawImage(who.asleep ? tucked[wave(t * 0.6)] : onBed, 0, 0); dim(false); }
+    if (who.lying) { dim(true); ctx.drawImage(who.asleep ? tucked[wave(t * 0.6)] : inBed(hoodie().id).body, 0, 0); dim(false); }
     if (!actor.seated && actor.dock !== 'bed') { p.r(who.px - 6, who.py - 1, 12, 3, 'rgba(5, 10, 7, 0.35)'); p.r(who.px - 4, who.py - 2, 8, 5, 'rgba(5, 10, 7, 0.35)'); }
     ctx.save(); ctx.translate(who.px, who.py - 41); if (who.flip) ctx.scale(-1, 1); ctx.drawImage(body, -17, 0); ctx.restore();
   }]);
@@ -145,9 +148,9 @@ export function draw(ctx, s) {
 }
 
 /** Aviso de logro nuevo, en la esquina que la habitación deja libre. `age`: segundos que lleva en pantalla. */
-export function banner(ctx, name, age) {
+export function banner(ctx, name, age, title = t('LOGRO', 'ACHIEVEMENT')) {
   const p = new P(ctx), x = 3 + Math.min(0, Math.round(age * 400) - 100);
-  p.box(x, 3, Math.max(name.length, t('LOGRO', 'ACHIEVEMENT').length) * 4 + 25, 20, '#07120c', C.a, C.a); p.spr('trophy', x + 5, 8); p.t(t('LOGRO', 'ACHIEVEMENT'), x + 20, 6, C.A); p.t(name, x + 20, 14, C.y);
+  p.box(x, 3, Math.max(name.length, title.length) * 4 + 25, 20, '#07120c', C.a, C.a); p.spr('trophy', x + 5, 8); p.t(title, x + 20, 6, C.A); p.t(name, x + 20, 14, C.y);
 }
 
 /** Lista de logros: [nombre, cómo, llevas, meta]. */

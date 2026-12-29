@@ -45,7 +45,8 @@ export class P {
     if (lo) this.r(x + 1, y + h - 2, w - 2, 1, lo);
   }
   dots(x, y, w, h, col, step = 2) { for (let j = 0; j < h; j++) for (let i = (j * step / 2) % step | 0; i < w; i += step) this.r(Math.round(x) + i, y + j, 1, 1, col); }
-  spr(name, x, y) { S[name].forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] !== '.') this.r(x + i, y + j, 1, 1, C[row[i]]); }); }
+  /** `dye`: colores que cambian, como los de la sudadera. */
+  spr(name, x, y, dye) { S[name].forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] !== '.') this.r(x + i, y + j, 1, 1, dye?.[row[i]] ?? C[row[i]]); }); }
   t(txt, x, y, col) { for (const ch of txt.toUpperCase().normalize('NFD').replace(/N\u0303/g, 'Ñ').replace(/[\u0300-\u036f]/g, '')) { const g = F[ch]; if (g) for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if (+g[j] & (4 >> i)) this.r(x + i, y + j, 1, 1, col); x += 4; } }
   tc(txt, cx, y, col) { this.t(txt, cx - (txt.length * 4 - 1) / 2, y, col); }
   disc(cx, cy, r, col) { for (let y = -r; y <= r; y++) { const w = Math.round(Math.sqrt(r * r - y * y + r * 0.6)); this.r(cx - w, cy + y, w * 2 + 1, 1, col); } }

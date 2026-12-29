@@ -8,7 +8,7 @@
 
 Una oficina isométrica en pixel art, en una ventana de escritorio, con un personaje que se mueve por ella y reacciona a lo que programas. Hecha con Rust y [Tauri](https://tauri.app).
 
-![La oficina en vista isométrica, con el personaje tumbado en la cama](docs/navidad.png)
+![El personaje programa, algo falla, lo arregla, celebra y hace un commit](docs/oficina.gif)
 
 | Tests en verde | Algo falla | Commit |
 |---|---|---|
@@ -16,13 +16,15 @@ Una oficina isométrica en pixel art, en una ventana de escritorio, con un perso
 
 ## Instalarla
 
-Hace falta [Rust](https://rustup.rs) y, en Windows, las C++ Build Tools de Visual Studio.
+**En Windows:** descarga `oficina-viva-setup.exe` de la [última versión](https://github.com/pablo7843/oficina-viva/releases/latest) y ábrelo. Se instala solo para tu usuario, sin permisos de administrador. El instalador no está firmado, así que Windows puede avisar: pulsa «Más información» y «Ejecutar de todas formas». Para los cambios y las ramas hace falta tener [Git](https://git-scm.com).
+
+**Desde el código:** hace falta [Rust](https://rustup.rs) y, en Windows, las C++ Build Tools de Visual Studio.
 
 ```
 cargo install --path .
 ```
 
-Instala dos programas: `oficina-viva` (la ventana) y `oficina` (el comando de terminal).
+Las dos formas instalan dos programas: `oficina-viva` (la ventana) y `oficina` (el comando de terminal).
 
 ## Usarla
 
@@ -62,11 +64,30 @@ Para hacer un commit, marca los archivos, escribe el mensaje y pulsa el botón (
 
 Usa el Git que tengas instalado, con tu usuario y tus hooks. Mirar no escribe nada en el proyecto.
 
-Abajo se ven los commits que faltan por subir y adónde irían. «Subir a GitHub» sube solo esos, y solo la rama en la que estás; las etiquetas no. Nunca fuerza: si allí hay commits que no tienes, se rechaza y toca hacer `git pull` en la terminal. La lista compara con la última vez que Git habló con el servidor.
+Abajo se ven los commits que faltan por subir y adónde irían. El botón de subir dice la rama y sube solo esos commits, siempre a la rama que se llama igual; las etiquetas no. Nunca fuerza: si allí hay commits que no tienes, se rechaza y puedes recogerlos o subir lo tuyo a una rama nueva. La lista compara con la última vez que Git habló con el servidor.
+
+## Ramas
+
+Al pulsar el nombre de la rama se abre el edificio: cada rama es una planta, tu personaje está en la tuya y las cajas son los commits sin subir. Elige una planta para ir a ella o construye otra para crear una rama a partir de donde estás.
+
+![Buscar en GitHub, recoger un commit, ir a otra planta y subir sus cajas](docs/edificio.gif)
+
+- Los cambios sin guardar se vienen contigo. Si chocan con la otra rama, no te mueve ni toca nada.
+- La rama principal es la planta baja. Subir a ella siempre pide confirmación y ofrece una rama nueva.
+- «Buscar en GitHub» mira si hay ramas o commits nuevos. No cambia tus archivos ni tus ramas.
+- Las cajas azules son commits que esperan en el servidor. «Recoger lo nuevo» los trae solo si no chocan con lo tuyo; si chocan, no toca nada.
+- El último commit se puede deshacer mientras no lo hayas subido. Tus archivos se quedan como están.
+- Con la rama ya subida, un botón abre GitHub para crear la pull request.
+- Cuando todo lo de una rama está ya en la principal, puedes cerrar su planta. Solo se borra la copia de tu ordenador.
+- Si el proyecto es público y tiene pruebas automáticas en GitHub (Actions), «Buscar en GitHub» enciende un semáforo en cada planta: verde, en marcha o fallo.
+
+## La pizarra: tu día, puntos y decoración
+
+Pulsa la pizarra para ver los commits que has hecho hoy en cada proyecto, los fallos arreglados y tus puntos: 5 por commit, 3 por arreglar un fallo y 1 cada vez que algo sale bien. Los puntos desbloquean sudaderas, alfombras, un póster, un puf y una máquina recreativa.
 
 ## Privacidad
 
-Todo se queda en tu equipo salvo los commits que subas tú con el botón. La app no se conecta por su cuenta, y del acceso a GitHub se encarga Git: no ve ni guarda tu contraseña. Solo se vigilan los repositorios que añades, y de ellos se leen el historial de git (`logs/HEAD`), para saber si hay un commit nuevo y enseñar su hash y su mensaje, y los cambios sin guardar, solo mientras el panel está abierto. Nada de eso se guarda. La lista está en `~/.oficina-viva.txt` y los contadores de los logros, en `~/.oficina-viva-logros.txt`.
+Todo se queda en tu equipo salvo los commits que subas tú con el botón. La app solo se conecta cuando subes o pulsas «Buscar en GitHub» o «Recoger lo nuevo», y del acceso a GitHub se encarga Git: no ve ni guarda tu contraseña. Solo se vigilan los repositorios que añades, y de ellos se leen el historial de git (`logs/HEAD`), para saber si hay un commit nuevo y enseñar su hash y su mensaje, tus commits de hoy, para la pizarra, y los cambios sin guardar, solo mientras el panel está abierto. Nada de eso se guarda. Al buscar en un proyecto de GitHub, además se consulta con `curl`, sin claves, cómo han ido sus pruebas. La lista está en `~/.oficina-viva.txt` y los contadores de los logros, en `~/.oficina-viva-logros.txt`; la decoración elegida se queda en la propia ventana.
 
 ## Cómo está hecha
 
@@ -74,10 +95,10 @@ Todo se queda en tu equipo salvo los commits que subas tú con el botón. La app
 - `src/signal.rs`: las señales y su viaje de la terminal a la ventana, por UDP en `127.0.0.1`. El puerto evita además que se abran dos ventanas.
 - `src/awards.rs`: contadores y logros.
 - `src/watch.rs`: la lista de repositorios y la detección de commits.
-- `src/git.rs`: el estado, los diffs, los commits y las subidas de un proyecto, a través de Git.
+- `src/git.rs`: el estado, los diffs, los commits, las ramas y las subidas de un proyecto, a través de Git.
 - `src/lang.rs`: español o inglés, para la ventana, la bandeja y la terminal. `ui/lang.js` hace lo mismo con el dibujo y el panel.
 - `src/main.rs`: la ventana y la bandeja del sistema. Un hilo es dueño del estado y recibe las señales por un canal.
 - `src/bin/oficina.rs`: el comando de terminal.
 - `ui/`: el dibujo en canvas 2D, sin librerías ni paso de compilación. `iso.js` es la proyección, `room.js` los muebles, `outside.js` la calle, `season.js` las épocas del año, `commit.js` la animación del commit, `actor.js` los paseos del personaje y `office.js` lo junta todo. `git.js`, `diff.js` y `secrets.js` son el panel de cambios, en HTML.
 
-`cargo test` pasa los tests de Rust y `node tests/actor.check.mjs`, `node tests/season.check.mjs`, `node tests/diff.check.mjs` y `node tests/secrets.check.mjs`, los de los paseos, las fechas, el diff y el aviso de claves.
+`cargo test` pasa los tests de Rust y `node tests/<nombre>.check.mjs`, los de la ventana. GitHub los pasa todos en cada subida, y con una etiqueta `v*` construye el instalador y publica la versión.

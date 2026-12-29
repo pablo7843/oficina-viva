@@ -8,7 +8,7 @@
 
 An isometric pixel art office in a desktop window, with a character that walks around and reacts to your coding. The name is Spanish for “living office”. Made with Rust and [Tauri](https://tauri.app).
 
-![The office in isometric view, with the character lying on the bed](docs/navidad.png)
+![The character codes, something fails, it gets fixed, it celebrates and commits](docs/oficina.gif)
 
 | Tests are green | Something fails | Commit |
 |---|---|---|
@@ -16,13 +16,15 @@ An isometric pixel art office in a desktop window, with a character that walks a
 
 ## Install it
 
-You need [Rust](https://rustup.rs) and, on Windows, the Visual Studio C++ Build Tools.
+**On Windows:** download `oficina-viva-setup.exe` from the [latest release](https://github.com/pablo7843/oficina-viva/releases/latest) and open it. It installs for your user only, with no administrator rights. The installer is not signed, so Windows may warn you: click “More info” and “Run anyway”. For the changes and the branches you need [Git](https://git-scm.com).
+
+**From the code:** you need [Rust](https://rustup.rs) and, on Windows, the Visual Studio C++ Build Tools.
 
 ```
 cargo install --path .
 ```
 
-This installs two programs: `oficina-viva` (the window) and `oficina` (the terminal command).
+Either way you get two programs: `oficina-viva` (the window) and `oficina` (the terminal command).
 
 ## Use it
 
@@ -64,11 +66,30 @@ To make a commit, select the files, write the message and press the button (or C
 
 It uses the Git you have installed, with your user and your hooks. Looking writes nothing to the project.
 
-At the bottom you can see the commits still to be pushed and where they would go. “Push to GitHub” pushes only those, and only the branch you are on; not the tags. It never forces: if there are commits there that you do not have, the push is rejected and you need to run `git pull` in the terminal. The list compares with the last time Git talked to the server.
+At the bottom you can see the commits still to be pushed and where they would go. The push button names the branch and pushes only those commits, always to the branch with the same name; not the tags. It never forces: if there are commits there that you do not have, the push is rejected and you can collect them or push yours to a new branch. The list compares with the last time Git talked to the server.
+
+## Branches
+
+Clicking the branch name opens the building: each branch is a floor, your character is on the one you are on and the boxes are the commits still to be pushed. Choose a floor to go to it, or build a new one to create a branch from where you are.
+
+![Looking on GitHub, collecting a commit, going to another floor and pushing its boxes](docs/edificio.gif)
+
+- Unsaved changes come with you. If they clash with the other branch, you are not moved and nothing is touched.
+- The main branch is the ground floor. Pushing to it always asks for confirmation and offers a new branch instead.
+- “Look on GitHub” checks for new branches and commits. It changes neither your files nor your branches.
+- Blue boxes are commits waiting on the server. “Collect what is new” brings them only if nothing of yours clashes; if it does, nothing is touched.
+- The last commit can be undone while it has not been pushed. Your files stay as they are.
+- Once a branch is pushed, a button opens GitHub to create the pull request.
+- When everything on a branch is already on the main one, its floor can be closed. Only the copy on your computer is deleted.
+- If the project is public and has automatic checks on GitHub (Actions), “Look on GitHub” turns on a traffic light on each floor: passed, running or failed.
+
+## The board: your day, points and decoration
+
+Click the board to see the commits you made today in each project, the failures you fixed and your points: 5 per commit, 3 for fixing a failure and 1 each time something goes well. Points unlock hoodies, rugs, a poster, a beanbag and an arcade machine.
 
 ## Privacy
 
-Everything stays on your computer except the commits you push yourself with the button. The app never connects on its own, and Git takes care of access to GitHub: the app neither sees nor stores your password. Only the repositories you add are watched. From them it reads the git history (`logs/HEAD`), to know if there is a new commit and show its hash and message, and the uncommitted changes, only while the panel is open. None of that is stored. The list is in `~/.oficina-viva.txt` and the achievement counters, in `~/.oficina-viva-logros.txt`.
+Everything stays on your computer except the commits you push yourself with the button. The app only connects when you push or press “Look on GitHub” or “Collect what is new”, and Git takes care of access to GitHub: the app neither sees nor stores your password. Only the repositories you add are watched. From them it reads the git history (`logs/HEAD`), to know if there is a new commit and show its hash and message, your commits of today, for the board, and the uncommitted changes, only while the panel is open. None of that is stored. When you look on GitHub, it also asks how the project's checks went, with `curl` and without keys. The list is in `~/.oficina-viva.txt` and the achievement counters, in `~/.oficina-viva-logros.txt`; the decoration you choose stays in the window itself.
 
 ## How it is made
 
@@ -76,10 +97,10 @@ Everything stays on your computer except the commits you push yourself with the 
 - `src/signal.rs`: the signals and their trip from the terminal to the window, over UDP on `127.0.0.1`. The port also prevents two windows from opening.
 - `src/awards.rs`: counters and achievements.
 - `src/watch.rs`: the list of repositories and the detection of commits.
-- `src/git.rs`: a project's status, diffs, commits and pushes, through Git.
+- `src/git.rs`: a project's status, diffs, commits, branches and pushes, through Git.
 - `src/lang.rs`: English or Spanish, for the window, the tray and the terminal. `ui/lang.js` does the same for the drawing and the panel.
 - `src/main.rs`: the window and the system tray. One thread owns the state and receives the signals through a channel.
 - `src/bin/oficina.rs`: the terminal command.
 - `ui/`: the drawing on a 2D canvas, with no libraries and no build step. `iso.js` is the projection, `room.js` the furniture, `outside.js` the street, `season.js` the seasons, `commit.js` the commit animation, `actor.js` the character's walks, and `office.js` puts it all together. `git.js`, `diff.js` and `secrets.js` are the changes panel, in HTML.
 
-`cargo test` runs the Rust tests, and `node tests/actor.check.mjs`, `node tests/season.check.mjs`, `node tests/diff.check.mjs` and `node tests/secrets.check.mjs` run those for the walks, the dates, the diff and the warning about keys.
+`cargo test` runs the Rust tests and `node tests/<name>.check.mjs` those of the window. GitHub runs them all on every push, and a `v*` tag builds the installer and publishes the release.

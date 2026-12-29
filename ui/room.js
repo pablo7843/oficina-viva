@@ -3,6 +3,7 @@ import { t } from './lang.js';
 import { C, rng } from './kit.js';
 import { flat, layer, sx, sy } from './iso.js';
 import { FOOT } from './actor.js';
+import { hoodie } from './decor.js';
 import { prop } from './season.js';
 
 const RX = 112, RY = 96, WALL = 46;
@@ -12,7 +13,7 @@ export const SCREEN = { x: 51, y: 7, z: 16, w: 17, h: 10 };
 export const SIGN = { x: 40, z: 28, w: 52, h: 11 };
 export const CLOCK = { x: 4, z: 28, w: 32, h: 11 };
 
-export const shell = layer(p => {
+export const shell = (rug, extras) => layer(p => {
   // Grosor del suelo y de las paredes, para que se lea como una maqueta cortada
   p.cube(-3, -3, -4, RX + 3, RY + 3, 4, ['#3a2415', '#2a190e', '#1f120a']);
   p.right(0, 0, 0, RY, WALL, '#2f6b4d'); p.left(0, 0, 0, RX, WALL, '#24513a');
@@ -25,7 +26,11 @@ export const shell = layer(p => {
   // Tarima y alfombra
   p.top(0, 0, 0, RX, RY, '#9a6a3a');
   for (let y = 0, n = 0; y < RY; y += 8, n++) { p.top(0, y, 0, RX, 1, '#80552b'); for (let x = 14 + n % 3 * 13; x < RX; x += 38) p.top(x, y, 0, 1, 8, '#80552b'); }
-  p.top(36, 38, 0, 46, 42, '#3a2570'); p.top(38, 40, 0, 42, 38, '#6b46b8'); p.top(41, 43, 0, 36, 32, '#4a2f86'); p.top(44, 46, 0, 30, 26, '#5a3aa0');
+  p.top(36, 38, 0, 46, 42, rug[0]); p.top(38, 40, 0, 42, 38, rug[1]); p.top(41, 43, 0, 36, 32, rug[2]); p.top(44, 46, 0, 30, 26, rug[3]);
+  if (extras.includes('poster')) { // un cohete y su estela
+    p.right(0, 59, 29, 13, 15, C.w); p.right(0, 60, 30, 11, 13, '#1d2350'); p.right(0, 64, 34, 3, 6, C.w); p.right(0, 65, 40, 1, 2, C.r); p.right(0, 65, 37, 1, 1, C.c); p.right(0, 63, 34, 5, 1, C.r); p.right(0, 65, 31, 1, 3, C.y);
+    for (const [y, z] of [[61, 40], [69, 38], [62, 33], [68, 32]]) p.right(0, y, z, 1, 1, C.y);
+  }
   // Marco de la ventana y del cartel
   const w = WINDOW; p.right(0, w.y - 2, w.z - 2, w.w + 4, w.h + 4, '#8a5a2b');
   p.left(SIGN.x - 1, 0, SIGN.z - 1, SIGN.w + 2, SIGN.h + 2, C.k); p.left(CLOCK.x - 1, 0, CLOCK.z - 1, CLOCK.w + 2, CLOCK.h + 2, C.S);
@@ -91,11 +96,24 @@ const make = [
     if (trophies) { p.spr('cup', sx(98, 5) - 3, sy(98, 5, 32)); }
   } },
   { id: 'cat', label: t('Acariciar', 'Pet'), paint(p) { crate(p, 'cat', 0, 3, ['#ff6b7c', C.R, '#701525']); crate(p, 'cat', 3, 0, ['#c43a4c', C.R, C.R], 2); } },
+  { id: 'board', label: t('Hoy y decoración', 'Today and decoration'), paint(p) {
+    const [x, y, w, d] = FOOT.board; for (const i of [1, w - 2]) p.cube(x + i, y, 0, 1, d, 9, [C.s, C.s, C.S]);
+    p.cube(x, y + 1, 9, w, 1, 17, [C.s, C.s, C.S]); p.left(x + 1, y + 2, 10, w - 2, 15, C.w); p.cube(x + 3, y + 2, 9, 8, 1, 1, [C.S, C.S, C.k]); p.left(x + 4, y + 3, 10, 3, 1, C.r);
+  } },
+  { id: 'arcade', extra: true, paint(p) {
+    const [x, y, w, d] = FOOT.arcade; p.cube(x, y, 0, w, d, 13, ['#4a2f86', '#6b46b8', '#3a2570']); p.cube(x, y, 13, w, d - 4, 12, ['#4a2f86', '#6b46b8', '#3a2570']);
+    p.left(x + 1, y + d - 4, 14, w - 2, 7, '#04120a'); p.left(x + 1, y + d - 4, 22, w - 2, 2, C.y); // pantalla y rótulo
+    p.left(x + 3, y + d - 4, 18, 2, 2, C.r); p.left(x + 6, y + d - 4, 16, 3, 1, C.n); for (const [i, c] of [[2, C.r], [5, C.y], [8, C.c]]) p.top(x + i, y + d - 3, 13, 2, 2, c);
+  } },
+  { id: 'beanbag', extra: true, paint(p) {
+    const x = sx(63, 89), y = sy(63, 89); [4, 6, 7, 8, 9, 10, 10, 10, 9, 7].forEach((w, i) => { p.r(x - w, y - 9 + i, w * 2, 1, i < 7 ? '#d8742a' : '#a8481c'); }); // bajo y ancho, con el hueco de sentarse
+    [4, 5, 4].forEach((w, i) => { p.r(x - w - 1, y - 7 + i, w * 2, 1, '#a8481c'); }); p.r(x - 3, y - 9, 5, 1, '#ef9a4e'); p.r(x + 5, y - 5, 2, 3, '#ef9a4e');
+  } },
 ];
 export const LABELS = Object.fromEntries(make.filter(m => m.label).map(m => [m.id, m.label]));
 /** Profundidad de un punto del suelo: lo mayor se pinta después. */
 export const depth = (x, y) => x + y;
-export const furniture = (lampOn, trophies, season) => make.map(m => ({ id: m.id, key: depth(FOOT[m.id][0] + FOOT[m.id][2] / 2, FOOT[m.id][1] + FOOT[m.id][3] / 2), cv: layer(p => m.paint(p, lampOn, trophies, season)) }));
+export const furniture = (lampOn, trophies, season, extras = '') => make.filter(m => !m.extra || extras.includes(m.id)).map(m => ({ id: m.id, key: depth(FOOT[m.id][0] + FOOT[m.id][2] / 2, FOOT[m.id][1] + FOOT[m.id][3] / 2), cv: layer(p => m.paint(p, lampOn, trophies, season)) }));
 
 /** Cuerpo del que está en la cama (la cabeza va aparte): tapado cuando duerme, estirado encima cuando descansa. */
 export const tucked = [0, 1].map(up => layer(p => { // de lado y encogido: hombro, cadera y rodillas hacia fuera; `up` es la respiración
@@ -103,17 +121,18 @@ export const tucked = [0, 1].map(up => layer(p => { // de lado y encogido: hombr
   p.cube(x + 5, y + 16, 10, 11, 17, 2, soft); p.cube(x + 9, y + 23, 10, 10, 7, 3, soft);
   p.cube(x + 6, y + 16, 12, 9, 8, 3 + up, peak); p.cube(x + 7, y + 24, 12, 8, 5, 2 + up, peak); p.top(x + 6, y + 16, 15 + up, 9, 2, '#dfe9f5');
 }));
-export const stretched = layer(p => {
-  const [x, y] = FOOT.bed, JEANS = ['#3d5470', C.J, '#18222f'], SHOE = [C.w, '#c9d6cc', C.s], HOOD = ['#3c8560', C.H, C.h];
+export const stretched = () => layer(p => {
+  const [x, y] = FOOT.bed, JEANS = ['#3d5470', C.J, '#18222f'], SHOE = [C.w, '#c9d6cc', C.s], { H, h, light } = hoodie().look, HOOD = [light, H, h];
   for (const i of [6, 11]) { p.cube(x + i, y + 21, 10, 4, 12, 3, JEANS); p.cube(x + i, y + 32, 10, 4, 2, 5, SHOE); }
   p.cube(x + 4, y + 13, 10, 2, 8, 2, HOOD); p.cube(x + 6, y + 12, 10, 9, 10, 4, HOOD); p.cube(x + 15, y + 13, 10, 2, 8, 2, HOOD);
-  p.top(x + 6, y + 18, 14, 9, 2, C.h); p.top(x + 9, y + 18, 14, 3, 2, C.m); // manos sobre la barriga
+  p.top(x + 6, y + 18, 14, 9, 2, h); p.top(x + 9, y + 18, 14, 3, 2, C.m); // manos sobre la barriga
 });
 /** Cabeza ladeada sobre la almohada: la coronilla apunta al cabecero. Sin la sombra de la capucha se le ve la cara. */
 export const lying = shut => flat(18, 18, p => {
+  const { H, h, light } = hoodie().look;
   for (let y = 0; y < 18; y++) for (let x = 0; x < 18; x++) {
     const dx = x - 9, dy = y - 9, across = (dx + dy) * 0.707, down = (dy - dx) * 0.707, oval = (a, b, c) => Math.hypot(across / a, (down - c) / b) < 1;
-    const col = oval(4.6, 4.7, 1.3) ? (down < -0.9 ? '#4a2c18' : dy > 3 ? '#c98f62' : C.m) : oval(5.5, 5.7, 1.1) ? C.h : oval(6.4, 7.2, 0) ? (dy < -3 ? '#3c8560' : C.H) : oval(7.5, 8.3, 0) ? C.k : null;
+    const col = oval(4.6, 4.7, 1.3) ? (down < -0.9 ? '#4a2c18' : dy > 3 ? '#c98f62' : C.m) : oval(5.5, 5.7, 1.1) ? h : oval(6.4, 7.2, 0) ? (dy < -3 ? light : H) : oval(7.5, 8.3, 0) ? C.k : null;
     if (col) p.r(x, y, 1, 1, col);
   }
   for (const [x, y] of [[6, 9], [9, 12]]) if (shut) { p.r(x, y, 1, 1, C.k); p.r(x + 1, y + 1, 1, 1, C.k); } else p.r(x, y, 1, 2, C.k);

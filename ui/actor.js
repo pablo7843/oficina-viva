@@ -3,7 +3,8 @@
 /** Hueco que ocupa cada mueble en el suelo: [x, y, ancho, fondo]. */
 export const FOOT = {
   plant: [5, 5, 9, 9], desk: [38, 2, 42, 15], books: [88, 1, 20, 8],
-  bed: [2, 20, 20, 37], lamp: [5, 59, 5, 5], coffee: [2, 67, 13, 26], cat: [90, 68, 14, 14], prop: [18, 4, 17, 16], calendar: [0, 73, 1, 13],
+  bed: [2, 20, 20, 37], lamp: [5, 59, 5, 5], coffee: [2, 67, 13, 26], cat: [90, 68, 14, 14], prop: [18, 4, 17, 16], calendar: [0, 73, 1, 13], board: [93, 44, 17, 3],
+  arcade: [98, 22, 11, 10], beanbag: [58, 84, 11, 10], // se desbloquean con puntos
 };
 /** `at`: dónde se planta. `seat`: dónde se sienta o se tumba. `look`: hacia dónde mira al llegar. */
 export const SPOTS = {
@@ -12,8 +13,9 @@ export const SPOTS = {
   coffee: { at: [23, 80], look: [-1, 0] },
   books: { at: [97, 17], look: [0, -1] },
   cat: { at: [82, 75], look: [1, 0] },
+  board: { at: [89, 52], look: [0, -1] },
 };
-const WANDER = ['coffee', 'books', 'cat'];
+const WANDER = ['coffee', 'books', 'cat', 'board'];
 
 export class Actor {
   constructor(random = Math.random) {

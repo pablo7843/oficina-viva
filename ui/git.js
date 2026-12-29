@@ -1,18 +1,19 @@
-// Panel de cambios: qué hay sin guardar en cada proyecto hacer un commit con lo que marques y subirlo. Git lo ejecuta src/git.rs.
+// Panel de cambios: qué hay sin guardar en cada proyecto y hacer un commit con lo que marques. Subir y cambiar de rama, en ui/branches.js. Git lo ejecuta src/git.rs.
 import { t } from './lang.js';
 import { parse } from './diff.js';
 import { risky } from './secrets.js';
+import { openBranches } from './branches.js';
 
 const { invoke } = window.__TAURI__.core;
 const $ = s => document.querySelector(s);
 const dialog = $('#git'), project = $('#project'), files = $('#files'), diff = $('#diff'), note = $('#git-note');
 const all = $('#all input'), form = $('#commit'), message = $('#message'), button = $('#commit button'), problem = $('#commit-error');
-const push = $('#push'), pending = $('#pending'), outcome = $('#push-note');
+const push = $('#push'), pending = $('#pending'), where = $('#branch');
 const KIND = { new: [t('N', 'A'), t('Nuevo', 'New')], modified: ['M', t('Modificado', 'Modified')], deleted: [t('B', 'D'), t('Borrado', 'Deleted')], renamed: ['R', t('Renombrado', 'Renamed')], conflict: ['!', t('En conflicto', 'In conflict')] };
 const EVERY = 2000, MAX_FILES = 500, MAX_ROWS = 5000, MAX_LOG = 100;
 let path = null, shown = '', timer, turn = 0, awake = true;
 let list = [], branch = '', busy = false, warned = false;
-let out = null, pushing = false; // lo que falta por subir, tal como lo cuenta Rust
+let out = null; // lo que falta por subir, tal como lo cuenta Rust
 const picked = new Set(); // rutas marcadas para el commit; nada entra sin marcarlo
 
 const el = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
@@ -27,21 +28,21 @@ function drawForm() {
   const can = list.filter(allowed).length, n = picked.size;
   all.checked = n > 0 && n === can; all.indeterminate = n > 0 && n < can; all.disabled = busy || !can;
   for (const box of files.querySelectorAll('input')) { box.checked = picked.has(box.value); box.disabled = busy || !allowed([box.dataset.kind, box.value]); }
-  button.disabled = busy || !n || !message.value.trim(); message.disabled = busy; project.disabled = busy || pushing || !project.length;
+  button.disabled = busy || !n || !message.value.trim(); message.disabled = busy; project.disabled = busy || !project.length;
   button.textContent = busy ? t('Haciendo commit…', 'Committing…') : warned ? t('Incluir igualmente', 'Include anyway') : n ? t(`Commit de ${n} ${n === 1 ? 'archivo' : 'archivos'}`, `Commit ${n} ${n === 1 ? 'file' : 'files'}`) : 'Commit';
 }
 /** Cambiar lo marcado anula el «incluir igualmente». */
 function pick(change) { change(); warned = false; problem.textContent = ''; drawForm(); }
 
 const count = n => (n >= MAX_LOG ? t(`${n} commits o más`, `${n} commits or more`) : `${n} ${n === 1 ? 'commit' : 'commits'}`);
-const tell = (text, failed = false) => { outcome.textContent = text; outcome.className = failed ? 'failed' : ''; };
+const branchIs = name => { where.textContent = name; where.hidden = !name; };
 function drawPush() {
-  const [, , place, fresh, commits] = out?.Ok ?? ['', '', '', false, []], n = commits.length;
+  const [name, , place, fresh, commits] = out?.Ok ?? ['', '', '', false, []], n = commits.length;
   $('#place').textContent = out?.Err ?? (!place || n ? '' : fresh ? t(`Esta rama aún no está en ${place}`, `This branch is not on ${place} yet`) : t(`Todo subido a ${place}`, `Everything pushed to ${place}`));
   pending.hidden = !n; pending.firstElementChild.textContent = t(`${count(n)} sin subir a ${place}`, `${count(n)} to push to ${place}`);
   pending.lastElementChild.replaceChildren(...commits.map(([hash, title]) => { const item = el('li'); item.append(el('b', '', hash), ` ${title}`); return item; }));
-  push.hidden = !n && !fresh; push.disabled = pushing;
-  push.textContent = pushing ? t('Subiendo…', 'Pushing…') : place.startsWith('github.com/') ? t('Subir a GitHub', 'Push to GitHub') : t('Subir', 'Push');
+  push.hidden = !n && !fresh;
+  push.textContent = t(`Subir a «${name}»`, `Push to “${name}”`);
 }
 
 function drawFiles() {
@@ -74,7 +75,7 @@ function drawDiff({ Ok, Err }) {
   diff.replaceChildren(table); if (cut) diff.append(el('p', 'message', t('El diff es muy largo: aquí solo está el principio.', 'The diff is very long: this is only the beginning.')));
 }
 
-function clear(message) { out = null; drawPush(); list = []; pick(() => picked.clear()); path = null; shown = ''; files.replaceChildren(); $('#branch').textContent = ''; diff.replaceChildren(el('p', 'message', message)); }
+function clear(message) { out = null; drawPush(); list = []; pick(() => picked.clear()); path = null; shown = ''; files.replaceChildren(); branchIs(''); diff.replaceChildren(el('p', 'message', message)); }
 
 /** Pregunta a Git y repinta solo lo que ha cambiado, para no mover lo que estás leyendo. */
 async function refresh() {
@@ -91,7 +92,7 @@ async function refresh() {
         const [oldRepo, , oldList, oldSelected, oldChange] = JSON.parse(shown || '[]'), before = oldList?.[oldSelected]?.[1], name = found[selected]?.[1];
         path = name ?? null; list = found; branch = onBranch;
         const can = new Set(list.filter(allowed).map(c => c[1])); for (const p of picked) if (!can.has(p)) picked.delete(p);
-        $('#branch').textContent = branch; say(list.length ? t(`${list.length} ${list.length === 1 ? 'archivo cambiado' : 'archivos cambiados'}`, `${list.length} changed ${list.length === 1 ? 'file' : 'files'}`) : t('Sin cambios', 'No changes'));
+        branchIs(branch); say(list.length ? t(`${list.length} ${list.length === 1 ? 'archivo cambiado' : 'archivos cambiados'}`, `${list.length} changed ${list.length === 1 ? 'file' : 'files'}`) : t('Sin cambios', 'No changes'));
         const top = files.scrollTop; drawFiles(); files.scrollTop = top;
         if (!list.length) diff.replaceChildren(el('p', 'message', t('Todo guardado: no hay cambios desde el último commit.', 'All saved: no changes since the last commit.')));
         else if (oldRepo !== repo || before !== name || JSON.stringify(oldChange) !== JSON.stringify(change)) {
@@ -102,7 +103,6 @@ async function refresh() {
       const next = await ahead; if (mine !== turn || !dialog.open) return;
       if (JSON.stringify(next) !== JSON.stringify(out)) {
         out = next; drawPush();
-        if (out.Ok?.[4].length && !outcome.className) tell(''); // el «Subido» anterior ya no viene a cuento
       }
     } catch (e) { if (mine !== turn) return; if (shown !== `error ${e}`) { clear(String(e)); say(t('No puedo leer el proyecto', 'I cannot read the project')); } }
   }
@@ -113,7 +113,7 @@ async function loadProjects(added) {
   const found = await invoke('projects');
   project.replaceChildren(...found.map(([id, name, folder]) => Object.assign(el('option', '', name), { value: id, title: folder })));
   const wanted = added ?? localStorage.project; if (found.some(([id]) => id === wanted)) project.value = wanted;
-  path = null; shown = ''; out = null; drawPush(); tell(''); pick(() => picked.clear());
+  path = null; shown = ''; out = null; drawPush(); pick(() => picked.clear());
   if (found.length) refresh(); else { clear(t('Aún no hay proyectos. Pulsa «Añadir proyecto» y elige la carpeta en la que trabajas.', 'No projects yet. Press “Add project” and choose the folder you work in.')); say(''); }
 }
 
@@ -125,7 +125,7 @@ export async function openGit() {
 /** Con la ventana guardada en la bandeja no se pregunta nada. */
 export function setAwake(on) { awake = on; if (on) refresh(); }
 
-project.addEventListener('change', () => { localStorage.project = project.value; path = null; shown = ''; out = null; drawPush(); tell(''); pick(() => picked.clear()); refresh(); });
+project.addEventListener('change', () => { localStorage.project = project.value; path = null; shown = ''; out = null; drawPush(); pick(() => picked.clear()); refresh(); });
 $('#add').addEventListener('click', async () => {
   $('#add').disabled = true;
   try { const id = await invoke('add_project'); if (id) { localStorage.project = id; await loadProjects(id); } } catch (e) { say(String(e)); } finally { $('#add').disabled = false; }
@@ -145,15 +145,9 @@ form.addEventListener('submit', async e => {
   else { if (!dialog.open) await openGit(); problem.textContent = failed; refresh(); }
   drawForm();
 });
-push.addEventListener('click', async () => {
-  const [onBranch, head, place, , commits] = out.Ok; let failed = null;
-  pushing = true; tell(''); drawPush(); drawForm();
-  try { await invoke('push', { repo: project.value, branch: onBranch, head, place }); out = { Ok: [onBranch, head, place, false, []] }; } catch (err) { failed = String(err) || t('Git no lo ha subido y no ha dicho por qué.', 'Git did not push it and did not say why.'); }
-  pushing = false;
-  if (failed != null && !dialog.open) await openGit();
-  tell(failed ?? (commits.length ? t(`Subido a ${place}: ${count(commits.length)}.`, `Pushed to ${place}: ${count(commits.length)}.`) : t(`Rama creada en ${place}.`, `Branch created on ${place}.`)), failed != null);
-  drawPush(); drawForm(); refresh();
-});
+const building = push => openBranches(project.value, project.selectedOptions[0]?.textContent ?? '', kept => { if (kept && !message.value.trim()) message.value = kept; refresh(); }, push);
+where.addEventListener('click', () => building(false));
+push.addEventListener('click', () => building(true));
 $('#close').addEventListener('click', () => dialog.close());
 // El aviso de cierre llega con retraso: si ya se ha reabierto, no debe parar la consulta nueva.
 dialog.addEventListener('close', () => { if (!dialog.open) { turn++; clearTimeout(timer); } });

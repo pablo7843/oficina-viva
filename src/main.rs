@@ -33,6 +33,30 @@ fn list_awards(stats: State<Mutex<Stats>>) -> Vec<(&'static str, &'static str, u
     AWARDS.iter().map(row).collect()
 }
 
+/// Puntos, aciertos y fallos arreglados.
+#[tauri::command]
+fn tally(stats: State<Mutex<Stats>>) -> (u32, u32, u32) {
+    let stats = stats.lock().unwrap();
+    let (passed, fixed) = stats.totals();
+    (stats.points(), passed, fixed)
+}
+
+/// Nombre del proyecto y mensajes de los commits, o por qué no se han podido mirar.
+type Today = (String, Result<Vec<String>, String>);
+
+/// Tus commits desde `since` (medianoche, que la sabe la ventana) en cada proyecto.
+#[tauri::command(async)]
+fn today(since: u64) -> Result<Vec<Today>, String> {
+    let rows = projects()?.into_iter();
+    Ok(rows.map(|(_, name, folder)| (name, git::commits_since(folder.as_ref(), since))).collect())
+}
+
+/// Cómo han ido las pruebas automáticas en GitHub. Solo cuando pulsas «Buscar en GitHub».
+#[tauri::command(async)]
+fn checks(repo: String) -> Result<String, String> {
+    git::checks(&git::pending(&folder_of(&repo)?)?.map(|p| p.place).unwrap_or_default())
+}
+
 fn watched() -> Result<Vec<PathBuf>, String> {
     watch::list_path().and_then(|list| watch::load(&list)).map_err(|e| e.to_string())
 }
@@ -83,6 +107,70 @@ fn pending(repo: String) -> Result<Option<Pending>, String> {
 #[tauri::command(async)]
 fn push(repo: String, branch: String, head: String, place: String) -> Result<(), String> {
     git::push(&folder_of(&repo)?, &branch, &head, &place)
+}
+
+/// Nombre, si estás en ella, si es la principal, si está aquí, si está en el servidor, commits sin subir,
+/// commits por recoger, si está terminada y días desde el último commit.
+type Branch = (String, bool, bool, bool, bool, usize, usize, bool, u64);
+
+/// Rama en la que estás, todas las ramas y cuántos archivos hay sin guardar.
+#[tauri::command(async)]
+fn branches(repo: String) -> Result<(String, Vec<Branch>, usize), String> {
+    let folder = folder_of(&repo)?;
+    let status = git::status(&folder)?;
+    let rows = git::branches(&folder)?
+        .into_iter()
+        .map(|b| (b.name, b.here, b.main, b.local, b.remote, b.ahead, b.behind, b.done, b.days));
+    Ok((status.branch, rows.collect(), status.changes.len()))
+}
+
+#[tauri::command(async)]
+fn switch_branch(repo: String, from: String, to: String) -> Result<(), String> {
+    git::switch(&folder_of(&repo)?, &from, &to)
+}
+
+#[tauri::command(async)]
+fn create_branch(repo: String, from: String, name: String) -> Result<(), String> {
+    git::create(&folder_of(&repo)?, &from, &name)
+}
+
+/// Solo cuando lo pides: la app no se conecta sola.
+#[tauri::command(async)]
+fn fetch(repo: String) -> Result<(), String> {
+    git::fetch(&folder_of(&repo)?)
+}
+
+#[tauri::command(async)]
+fn pull(repo: String, branch: String) -> Result<usize, String> {
+    git::pull(&folder_of(&repo)?, &branch)
+}
+
+/// Devuelve el mensaje, para no tener que escribirlo otra vez.
+#[tauri::command(async)]
+fn undo_commit(repo: String, branch: String, head: String) -> Result<String, String> {
+    git::undo(&folder_of(&repo)?, &branch, &head)
+}
+
+#[tauri::command(async)]
+fn close_branch(repo: String, name: String) -> Result<(), String> {
+    git::close(&folder_of(&repo)?, &name)
+}
+
+/// Abre en el navegador la página de GitHub para pedir que la rama entre en la principal. Crearla es cosa tuya.
+#[tauri::command(async)]
+fn open_review(repo: String, branch: String) -> Result<(), String> {
+    let place = git::pending(&folder_of(&repo)?)?.map(|p| p.place).unwrap_or_default();
+    let url = git::review_url(&place, &branch)
+        .ok_or(t("Este proyecto no está en GitHub.", "This project is not on GitHub."))?;
+    let (program, args): (&str, &[&str]) = if cfg!(windows) {
+        ("rundll32", &["url.dll,FileProtocolHandler"])
+    } else if cfg!(target_os = "macos") {
+        ("open", &[])
+    } else {
+        ("xdg-open", &[])
+    };
+    let opened = std::process::Command::new(program).args(args).arg(url).spawn();
+    opened.map(|_| ()).map_err(|e| format!("{}: {e}", t("no puedo abrir el navegador", "cannot open the browser")))
 }
 
 type Row = (&'static str, String, Option<String>);
@@ -258,7 +346,27 @@ fn main() {
         .plugin(tauri::plugin::Builder::<_, ()>::new("lang").js_init_script(lang).build())
         .manage(tx.clone())
         .manage(Mutex::new(stats))
-        .invoke_handler(generate_handler![poke, list_awards, projects, add_project, changes, commit, pending, push])
+        .invoke_handler(generate_handler![
+            poke,
+            list_awards,
+            tally,
+            today,
+            checks,
+            projects,
+            add_project,
+            changes,
+            commit,
+            pending,
+            push,
+            branches,
+            switch_branch,
+            create_branch,
+            fetch,
+            pull,
+            undo_commit,
+            close_branch,
+            open_review
+        ])
         .on_window_event(|window, event| {
             // Cerrar la ventana la guarda en la bandeja; se sale desde su menú.
             if let WindowEvent::CloseRequested { api, .. } = event
