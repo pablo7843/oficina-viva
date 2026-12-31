@@ -113,3 +113,7 @@ Everything stays on your computer except the commits you push yourself with the 
 - `web/`: the demo. It uses the same `ui/` with a pretend Git in memory (`git.js`). `node web/build.mjs` leaves it in `_site/`.
 
 `cargo test` runs the Rust tests and `node tests/<name>.check.mjs` those of the window. GitHub runs them all on every push, and a `v*` tag builds the installer and publishes the release.
+
+## Author
+
+Made by **Pablo Climent**, full-stack developer specialised in cybersecurity. More projects in [my portfolio](https://pcliment.is-a.dev/en/) · [LinkedIn](https://www.linkedin.com/in/pabloclimentsanfelix) · [GitHub](https://github.com/pablo7843)

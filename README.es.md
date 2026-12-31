@@ -111,3 +111,7 @@ Todo se queda en tu equipo salvo los commits que subas tú con el botón. La app
 - `web/`: la demo. Usa la misma `ui/` con un Git de mentira en memoria (`git.js`). `node web/build.mjs` la deja en `_site/`.
 
 `cargo test` pasa los tests de Rust y `node tests/<nombre>.check.mjs`, los de la ventana. GitHub los pasa todos en cada subida, y con una etiqueta `v*` construye el instalador y publica la versión.
+
+## Autor
+
+Hecho por **Pablo Climent**, desarrollador full-stack especializado en ciberseguridad. Más proyectos en [mi portfolio](https://pcliment.is-a.dev/es/) · [LinkedIn](https://www.linkedin.com/in/pabloclimentsanfelix) · [GitHub](https://github.com/pablo7843)
